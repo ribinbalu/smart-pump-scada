@@ -10,6 +10,9 @@
   <meta name="theme-color" content="#000000">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+     <link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+
   <title>Ribin's Home Automation // Industrial SCADA (v34.6 Cloud)</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
   <style>
@@ -1450,6 +1453,12 @@ setInterval(() => {
 updateBodyScrollLock();
 initBiometricUI();
 startCloudEngine();
+     if ('serviceWorker' in navigator && window.isSecureContext) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  });
+}
+
 </script>
 </body>
 </html>
