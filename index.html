@@ -1,35 +1,40 @@
 <!DOCTYPE html>
 <!-- ==========================================================================
-     SMART PUMP INDUSTRIAL SCADA - GITHUB PAGES CLOUD DASHBOARD (v34.5)
-     PART 1 OF 4: HEAD, MQTT LIBRARY & STYLES (SLEEP MODE + BIOMETRIC READY)
+     SMART PUMP INDUSTRIAL SCADA - GITHUB PAGES CLOUD DASHBOARD (v34.6 QC)
+     PART 1 OF 4: HEAD, MQTT LIBRARY & MOBILE-FRIENDLY STYLES
      ========================================================================== -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>Ribin's Home Automation // Industrial SCADA (v34.5 Cloud)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,viewport-fit=cover">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Ribin's Home Automation // Industrial SCADA (v34.6 Cloud)</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
   <style>
-    *{box-sizing:border-box}
-    html,body{margin:0;padding:0;background:#000;color:#f1f5f9;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
-    body{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 10px}
-    @media(min-width:820px) and (min-height:740px){html,body{height:100vh;overflow:hidden}}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;padding:0;background:#000;color:#f1f5f9;font-family:'Segoe UI',system-ui,-apple-system,sans-serif;min-height:100vh;min-height:100dvh;overflow-x:hidden}
+    body{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:calc(10px + env(safe-area-inset-top)) 10px calc(16px + env(safe-area-inset-bottom)) 10px;touch-action:manipulation}
+    body.modal-open{overflow:hidden}
+    @media(min-width:860px) and (min-height:760px){body{justify-content:center;height:100vh;overflow:hidden}}
 
-    .hdr{display:flex;flex-direction:column;align-items:center;margin-bottom:6px;width:100%;max-width:920px}
-    h1{font-size:1.3rem;letter-spacing:2.5px;color:#00f3ff;text-shadow:0 0 12px rgba(0,243,255,0.45);margin:0;text-align:center}
-    .sub-bar{display:flex;gap:12px;align-items:center;font-size:0.73rem;color:#94a3b8;margin-top:3px;flex-wrap:wrap;justify-content:center}
+    .hdr{display:flex;flex-direction:column;align-items:center;margin-bottom:8px;width:100%;max-width:940px}
+    h1{font-size:clamp(1.05rem,3.8vw,1.32rem);letter-spacing:2px;color:#00f3ff;text-shadow:0 0 12px rgba(0,243,255,0.45);margin:0;text-align:center}
+    .sub-bar{display:flex;gap:6px 12px;align-items:center;font-size:0.72rem;color:#94a3b8;margin-top:5px;flex-wrap:wrap;justify-content:center;background:#070c18;border:1px solid #1e293b;border-radius:10px;padding:5px 10px;width:100%}
     .dot{width:8px;height:8px;border-radius:50%;background:#ffb800;display:inline-block;box-shadow:0 0 8px #ffb800;margin-right:4px;animation:bDot 1s infinite}
     @keyframes bDot{0%,100%{opacity:1}50%{opacity:0.15}}
 
-    .scada-grid{display:grid;grid-template-columns:1.32fr 1fr;gap:12px;width:100%;max-width:920px}
-    @media(max-width:819px){.scada-grid{grid-template-columns:1fr}}
+    .scada-grid{display:grid;grid-template-columns:1.32fr 1fr;gap:12px;width:100%;max-width:940px}
+    @media(max-width:859px){.scada-grid{grid-template-columns:1fr;gap:10px}}
 
-    .card{background:linear-gradient(160deg,#0c1322 0%,#050811 100%);border:1px solid #1e293b;border-radius:14px;padding:11px 14px;box-shadow:0 8px 25px rgba(0,0,0,0.8);display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+    .card{background:linear-gradient(160deg,#0c1322 0%,#050811 100%);border:1px solid #1e293b;border-radius:14px;padding:12px 14px;box-shadow:0 8px 25px rgba(0,0,0,0.8);display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden;gap:8px}
     .card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:linear-gradient(to bottom,#00f3ff,#00ff88)}
-    .card-hdr{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:4px;flex-wrap:wrap;gap:4px}
-    .label{font-size:0.68rem;text-transform:uppercase;letter-spacing:1.3px;color:#94a3b8;font-weight:600}
+    .card-hdr{display:flex;justify-content:space-between;align-items:center;width:100%;flex-wrap:wrap;gap:4px}
+    .label{font-size:0.68rem;text-transform:uppercase;letter-spacing:1.1px;color:#94a3b8;font-weight:600}
 
-    .mimic-box{width:100%;height:220px;background:#03050a;border-radius:10px;border:1px solid #1e293b;position:relative;overflow:hidden}
+    .mimic-box{width:100%;aspect-ratio:360/220;max-height:230px;background:#03050a;border-radius:10px;border:1px solid #1e293b;position:relative;overflow:hidden}
+    .mimic-box svg{display:block;width:100%;height:100%}
     .spinning{animation:rot 0.75s linear infinite}
     @keyframes rot{100%{transform:rotate(360deg)}}
     .flow-on{stroke-dasharray:8,8;animation:flw 0.45s linear infinite;opacity:1}
@@ -43,14 +48,14 @@
     @keyframes wv1{0%{transform:translateX(0)}100%{transform:translateX(-80px)}}
     @keyframes wv2{0%{transform:translateX(-80px)}100%{transform:translateX(0)}}
 
-    .telem-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:6px}
-    .t-box{background:#000;border:1px solid #1e293b;border-radius:8px;padding:6px 9px;text-align:center}
-    .metric{font-size:1.18rem;font-weight:bold;color:#00f3ff;margin-top:2px}
-    .bar-bg{width:100%;height:5px;background:#1e293b;border-radius:3px;margin-top:4px;overflow:hidden}
+    .telem-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+    .t-box{background:#000;border:1px solid #1e293b;border-radius:9px;padding:7px 9px;text-align:center;min-width:0}
+    .metric{font-size:clamp(1.02rem,3.6vw,1.18rem);font-weight:bold;color:#00f3ff;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .bar-bg{width:100%;height:6px;background:#1e293b;border-radius:3px;margin-top:5px;overflow:hidden}
     .bar-fill{height:100%;background:#00f3ff;width:0%;transition:width 0.4s ease}
 
-    .status-wrap{display:flex;align-items:center;justify-content:space-between;width:100%;background:#000;padding:8px 12px;border-radius:10px;border:1px solid #1e293b;margin:6px 0}
-    .badge{padding:4px 10px;border-radius:20px;font-size:0.71rem;font-weight:bold;letter-spacing:0.9px}
+    .status-wrap{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;width:100%;background:#000;padding:8px 11px;border-radius:10px;border:1px solid #1e293b}
+    .badge{padding:4px 10px;border-radius:20px;font-size:0.7rem;font-weight:bold;letter-spacing:0.7px;text-align:center;max-width:100%;word-break:break-word}
     .b-run{background:rgba(0,255,136,0.15);color:#00ff88;border:1px solid #00ff88}
     .b-stdby{background:rgba(148,163,184,0.12);color:#94a3b8;border:1px solid #475569}
     .b-wait{background:rgba(245,158,11,0.2);color:#ffb800;border:1px solid #ffb800;animation:bDot 1s infinite}
@@ -58,92 +63,99 @@
     .b-sleep{background:rgba(168,85,247,0.22);color:#c084fc;border:1px solid #a855f7}
 
     .btn-row{display:flex;gap:8px;width:100%}
-    button{flex:1;padding:9px;border:none;border-radius:8px;font-weight:bold;font-size:0.75rem;cursor:pointer;letter-spacing:0.6px;transition:transform 0.12s}
+    button{flex:1;min-height:42px;padding:9px 8px;border:none;border-radius:9px;font-weight:bold;font-size:0.75rem;cursor:pointer;letter-spacing:0.5px;transition:transform 0.12s;touch-action:manipulation}
     button:active{transform:scale(0.97)}
     .btn-start{background:linear-gradient(90deg,#00f3ff,#00b8ff);color:#000}
     .btn-stop{background:#1e293b;color:#f1f5f9;border:1px solid #334155}
-    .btn-rst{background:linear-gradient(90deg,#ff2a5f,#d91b4b);color:#fff;margin-top:6px;padding:8px;font-size:0.72rem}
-    .btn-rbt{background:linear-gradient(90deg,#f59e0b,#ea580c);color:#000;margin-top:6px;padding:8px;font-size:0.72rem}
-    .btn-sleep{background:linear-gradient(90deg,#6d28d9,#9333ea);color:#fff;margin-top:6px;padding:8px;font-size:0.72rem;border:1px solid #c084fc}
-    .btn-wake{background:linear-gradient(90deg,#00ff88,#00f3ff);color:#000;margin-top:6px;padding:8px;font-size:0.72rem;border:1px solid #00ff88}
-    .btn-win{background:#0b1326;color:#00f3ff;border:1px solid #00f3ff;padding:8px 6px;font-size:0.69rem;margin-top:6px;width:100%;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 10px rgba(0,243,255,0.15)}
+    .btn-rst{background:linear-gradient(90deg,#ff2a5f,#d91b4b);color:#fff;margin-top:6px;min-height:40px;font-size:0.72rem}
+    .btn-rbt{background:linear-gradient(90deg,#f59e0b,#ea580c);color:#000;margin-top:6px;min-height:40px;font-size:0.72rem}
+    .btn-sleep{background:linear-gradient(90deg,#6d28d9,#9333ea);color:#fff;margin-top:6px;min-height:40px;font-size:0.72rem;border:1px solid #c084fc}
+    .btn-wake{background:linear-gradient(90deg,#00ff88,#00f3ff);color:#000;margin-top:6px;min-height:40px;font-size:0.72rem;border:1px solid #00ff88}
+    .btn-win{background:#0b1326;color:#00f3ff;border:1px solid #00f3ff;padding:8px 6px;min-height:40px;font-size:0.69rem;margin-top:6px;width:100%;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 10px rgba(0,243,255,0.12)}
     .btn-win:hover{background:#00f3ff;color:#000}
 
-    .ctrl-box{width:100%;background:#000;padding:7px 10px;border-radius:8px;border:1px solid #1e293b;margin-top:6px}
-    .ctrl-box input[type=range]{width:100%;accent-color:#00f3ff;cursor:pointer;margin:4px 0 0 0}
+    .ctrl-box{width:100%;background:#000;padding:8px 11px;border-radius:9px;border:1px solid #1e293b}
+    .ctrl-box input[type=range]{width:100%;height:26px;accent-color:#00f3ff;cursor:pointer;margin:4px 0 0 0;background:transparent}
+    .ctrl-box input[type=range]::-webkit-slider-thumb{width:22px;height:22px;border-radius:50%;cursor:pointer}
 
-    .win-bg{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.9);display:none;align-items:center;justify-content:center;z-index:900;padding:8px;backdrop-filter:blur(4px)}
-    .win-box{background:linear-gradient(160deg,#0c1322,#050811);border:2px solid #00f3ff;border-radius:16px;width:100%;max-width:760px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 40px rgba(0,243,255,0.3)}
+    .win-bg{position:fixed;inset:0;background:rgba(0,0,0,0.9);display:none;align-items:center;justify-content:center;z-index:900;padding:10px;backdrop-filter:blur(4px)}
+    .win-box{background:linear-gradient(160deg,#0c1322,#050811);border:2px solid #00f3ff;border-radius:16px;width:100%;max-width:760px;max-height:90dvh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 0 40px rgba(0,243,255,0.3)}
     .win-hdr{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#03060c;border-bottom:1px solid #1e293b;gap:6px;flex-wrap:wrap}
-    .win-hdr h2{margin:0;font-size:0.86rem;color:#00f3ff;letter-spacing:1.1px}
-    .btn-cls{flex:0 0 auto;background:#ff2a5f;color:#fff;padding:6px 11px;border-radius:6px;font-size:0.7rem}
-    .btn-act{flex:0 0 auto;background:linear-gradient(90deg,#00ff88,#00f3ff);color:#000;padding:6px 10px;border-radius:6px;font-size:0.7rem;font-weight:bold}
-    .win-body{padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+    .win-hdr h2{margin:0;font-size:0.84rem;color:#00f3ff;letter-spacing:1px}
+    .btn-cls{flex:0 0 auto;min-height:34px;background:#ff2a5f;color:#fff;padding:6px 12px;border-radius:7px;font-size:0.7rem}
+    .btn-act{flex:0 0 auto;min-height:34px;background:linear-gradient(90deg,#00ff88,#00f3ff);color:#000;padding:6px 10px;border-radius:7px;font-size:0.7rem;font-weight:bold}
+    .win-body{padding:12px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px}
 
-    /* BIOMETRIC LOGIN GATE & FINGERPRINT CONTROLS (GITHUB PAGES HTTPS ONLY) */
-    .login-gate{position:fixed;inset:0;background:radial-gradient(circle at top,#0c1930 0%,#000 72%);display:flex;align-items:center;justify-content:center;z-index:2000;padding:14px;backdrop-filter:blur(8px)}
+    /* BIOMETRIC LOGIN GATE (GITHUB PAGES HTTPS) */
+    .login-gate{position:fixed;inset:0;background:radial-gradient(circle at top,#0c1930 0%,#000 72%);display:flex;align-items:center;justify-content:center;z-index:2000;padding:16px}
     .login-box{background:linear-gradient(160deg,#0c1322,#050811);border:2px solid #00f3ff;border-radius:16px;width:100%;max-width:370px;padding:22px 20px;text-align:center;box-shadow:0 0 45px rgba(0,243,255,0.28)}
     .login-badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:0.66rem;font-weight:bold;letter-spacing:1px;color:#00ff88;border:1px solid #00ff88;background:rgba(0,255,136,0.1);margin-bottom:10px}
-    .bio-btn{width:100%;padding:12px 10px;border-radius:10px;border:1px solid #00ff88;background:linear-gradient(90deg,#00ff88,#00f3ff);color:#000;font-weight:bold;font-size:0.82rem;letter-spacing:0.8px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 0 16px rgba(0,255,136,0.22)}
-    .bio-btn-outline{width:100%;padding:10px;border-radius:9px;border:1px solid #00ff88;background:#07131a;color:#00ff88;font-weight:bold;font-size:0.75rem;letter-spacing:0.7px;cursor:pointer;margin-top:8px}
-    .bio-btn-outline:hover{background:#00ff88;color:#000}
+    .bio-btn{width:100%;min-height:46px;padding:12px 10px;border-radius:10px;border:1px solid #00ff88;background:linear-gradient(90deg,#00ff88,#00f3ff);color:#000;font-weight:bold;font-size:0.82rem;letter-spacing:0.8px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 0 16px rgba(0,255,136,0.22)}
     .bio-div{display:flex;align-items:center;gap:8px;margin:12px 0;color:#64748b;font-size:0.68rem;letter-spacing:1px}
     .bio-div::before,.bio-div::after{content:'';flex:1;height:1px;background:#1e293b}
-    .pass-inp{width:100%;padding:10px;background:#000;border:1px solid #00f3ff;border-radius:8px;color:#fff;text-align:center;font-size:1rem;letter-spacing:3px;outline:none}
-    .bio-note{font-size:0.7rem;color:#94a3b8;margin-top:8px;line-height:1.4}
+    .pass-inp{width:100%;padding:11px;background:#000;border:1px solid #00f3ff;border-radius:8px;color:#fff;text-align:center;font-size:16px;letter-spacing:3px;outline:none}
+    .bio-note{font-size:0.72rem;color:#94a3b8;margin-top:10px;line-height:1.45}
 
     .sch-slot{background:#000;border:1px solid #1e293b;border-radius:10px;padding:10px}
-    .sch-top{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
-    .sch-top input[type=time]{background:#0b1120;color:#f1f5f9;border:1px solid #334155;padding:5px 8px;border-radius:6px;font-size:0.8rem}
-    .days-row{display:flex;gap:4px;margin-top:8px;justify-content:space-between}
-    .d-btn{flex:1;padding:6px 0;font-size:0.72rem;background:#0b1120;color:#64748b;border:1px solid #1e293b;border-radius:5px;text-align:center;cursor:pointer;user-select:none;font-weight:bold}
+    .sch-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+    .sch-top input[type=time]{background:#0b1120;color:#f1f5f9;border:1px solid #334155;padding:6px 8px;border-radius:6px;font-size:0.86rem;min-height:36px}
+    .days-row{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:8px}
+    .d-btn{min-height:34px;display:flex;align-items:center;justify-content:center;font-size:0.68rem;background:#0b1120;color:#64748b;border:1px solid #1e293b;border-radius:6px;cursor:pointer;user-select:none;font-weight:bold}
     .d-btn.on{background:rgba(0,243,255,0.22);color:#00f3ff;border-color:#00f3ff}
 
-    .bar-info{background:#000;border:1px solid #1e293b;border-left:3px solid #00ff88;border-radius:8px;padding:7px 10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:0.73rem}
+    .bar-info{background:#000;border:1px solid #1e293b;border-left:3px solid #00ff88;border-radius:8px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:0.73rem}
     .chart-single{width:100%;height:215px;background:#020409;border:1px solid #1e293b;border-radius:10px;padding:14px 4px 42px 4px;display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:2px;align-items:end;overflow:hidden;position:relative}
-    @media(max-width:480px){.chart-single{gap:1px;padding:12px 2px 38px 2px;height:195px}}
+    @media(max-width:480px){.chart-single{gap:1px;padding:12px 2px 38px 2px;height:190px}}
     .b-col{height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative;cursor:pointer;user-select:none}
-    .b-col:hover .b-fill,.b-col.sel .b-fill{filter:brightness(1.35);box-shadow:0 0 8px #00f3ff}
+    .b-col.sel .b-fill{filter:brightness(1.35);box-shadow:0 0 8px #00f3ff}
     .b-fill{width:76%;max-width:14px;min-width:4px;border-radius:2px 2px 0 0;min-height:3px;transition:height 0.35s ease}
-    .b-dt{position:absolute;bottom:-36px;writing-mode:vertical-rl;transform:rotate(180deg);font-size:0.56rem;color:#94a3b8;white-space:nowrap;line-height:1;letter-spacing:0.2px;font-weight:600}
+    .b-dt{position:absolute;bottom:-36px;writing-mode:vertical-rl;transform:rotate(180deg);font-size:0.55rem;color:#94a3b8;white-space:nowrap;line-height:1;letter-spacing:0.2px;font-weight:600}
     .b-col.sel .b-dt{color:#00ff88;font-weight:bold}
-    @media(max-width:480px){.b-dt{font-size:0.46rem;bottom:-33px}}
+    @media(max-width:480px){.b-dt{font-size:0.45rem;bottom:-33px}}
 
-    .tbl-wrap{max-height:280px;overflow-y:auto;border:1px solid #1e293b;border-radius:8px;background:#000}
-    table{width:100%;border-collapse:collapse;font-size:0.74rem;text-align:left}
+    .tbl-wrap{max-height:280px;overflow:auto;-webkit-overflow-scrolling:touch;border:1px solid #1e293b;border-radius:8px;background:#000}
+    table{width:100%;border-collapse:collapse;font-size:0.74rem;text-align:left;min-width:300px}
     th{background:#0b1120;color:#00f3ff;padding:8px 10px;position:sticky;top:0;font-size:0.67rem}
-    td{padding:6px 10px;border-top:1px solid #111a2e;color:#e2e8f0}
+    td{padding:7px 10px;border-top:1px solid #111a2e;color:#e2e8f0}
 
     .cfg-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-    @media(max-width:520px){.cfg-grid{grid-template-columns:1fr}}
-    .cfg-item{background:#000;border:1px solid #1e293b;border-radius:8px;padding:9px 12px}
-    .cfg-item label{display:block;font-size:0.66rem;color:#94a3b8;text-transform:uppercase;margin-bottom:5px}
-    .cfg-item input{width:100%;padding:7px;background:#0b1120;border:1px solid #334155;border-radius:6px;color:#00f3ff;font-weight:bold;font-size:0.88rem}
-    .cap-btn{margin-top:6px;padding:7px 8px;background:linear-gradient(90deg,#00ff88,#00f3ff);color:#000;border:none;border-radius:6px;font-size:0.7rem;font-weight:bold;width:100%;cursor:pointer}
+    @media(max-width:540px){.cfg-grid{grid-template-columns:1fr}}
+    .cfg-item{background:#000;border:1px solid #1e293b;border-radius:8px;padding:10px 12px}
+    .cfg-item label{display:block;font-size:0.67rem;color:#94a3b8;text-transform:uppercase;margin-bottom:5px}
+    .cfg-item input{width:100%;padding:8px;background:#0b1120;border:1px solid #334155;border-radius:6px;color:#00f3ff;font-weight:bold;font-size:16px}
+    .cap-btn{margin-top:7px;min-height:38px;padding:7px 8px;background:linear-gradient(90deg,#00ff88,#00f3ff);color:#000;border:none;border-radius:7px;font-size:0.72rem;font-weight:bold;width:100%;cursor:pointer}
 
-    .ftr{display:flex;gap:8px;margin-top:8px;justify-content:center;align-items:center;flex-wrap:wrap;width:100%;max-width:920px}
-    .cloud-pill{font-size:0.69rem;font-weight:bold;letter-spacing:0.6px;padding:4px 10px;border-radius:20px;border:1px solid #334155;background:#0b1120;color:#94a3b8}
+    .ftr{display:flex;gap:7px;margin-top:10px;justify-content:center;align-items:center;flex-wrap:wrap;width:100%;max-width:940px}
+    .cloud-pill{font-size:0.68rem;font-weight:bold;letter-spacing:0.5px;padding:6px 10px;border-radius:20px;border:1px solid #334155;background:#0b1120;color:#94a3b8}
     .c-ok{color:#00ff88;border-color:#00ff88;background:rgba(0,255,136,0.1)}
     .c-wait{color:#ffb800;border-color:#ffb800;background:rgba(245,158,11,0.12)}
     .c-err{color:#ff2a5f;border-color:#ff2a5f;background:rgba(255,42,95,0.15)}
-    .btn-sync-sm{flex:0 0 auto;background:#0b1326;color:#00f3ff;border:1px solid #00f3ff;padding:4px 10px;border-radius:16px;font-size:0.68rem;font-weight:bold;cursor:pointer}
+    .btn-sync-sm,.btn-bio-sm,.btn-lock-sm{flex:0 0 auto;min-height:34px;padding:6px 12px;border-radius:18px;font-size:0.68rem;font-weight:bold;cursor:pointer}
+    .btn-sync-sm{background:#0b1326;color:#00f3ff;border:1px solid #00f3ff}
     .btn-sync-sm:hover{background:#00f3ff;color:#000}
-    .btn-bio-sm{flex:0 0 auto;background:#07131a;color:#00ff88;border:1px solid #00ff88;padding:4px 10px;border-radius:16px;font-size:0.68rem;font-weight:bold;cursor:pointer}
+    .btn-bio-sm{background:#07131a;color:#00ff88;border:1px solid #00ff88}
     .btn-bio-sm:hover{background:#00ff88;color:#000}
-    .btn-lock-sm{flex:0 0 auto;background:#1a0912;color:#ff2a5f;border:1px solid #ff2a5f;padding:4px 10px;border-radius:16px;font-size:0.68rem;font-weight:bold;cursor:pointer}
+    .btn-lock-sm{background:#1a0912;color:#ff2a5f;border:1px solid #ff2a5f}
     .btn-lock-sm:hover{background:#ff2a5f;color:#fff}
+
+    @media(max-width:480px){
+      .card{padding:10px 11px}
+      .btn-row{gap:6px}
+      .btn-win{font-size:0.66rem;padding:8px 4px}
+      .sch-top input[type=time]{font-size:15px}
+    }
   </style>
 </head>
 <body><!-- ==========================================================================
-     PART 2 OF 4: BIOMETRIC LOGIN GATE & POPUP MODALS (SLEEP, TIMERS, HISTORY, CALIB, SAFETY)
+     PART 2 OF 4: LOGIN GATE & POPUP MODALS (2-LAYER STRICT ADMIN LOCK)
      ========================================================================== -->
 
 <div class="login-gate" id="loginGate">
   <div class="login-box">
-    <div class="login-badge">&#9729; CLOUD SCADA v34.5</div>
-    <h2 style="color:#00f3ff;margin:0 0 6px 0;font-size:1.05rem;letter-spacing:1.4px">RIBIN'S HOME AUTOMATION</h2>
-    <p style="font-size:0.75rem;color:#94a3b8;margin:0 0 14px 0">
-      Authenticate to access Smart Pump Global Cloud Control
+    <div class="login-badge">&#9729; CLOUD SCADA v34.6</div>
+    <h2 style="color:#00f3ff;margin:0 0 6px 0;font-size:1.05rem;letter-spacing:1.3px">RIBIN'S HOME AUTOMATION</h2>
+    <p style="font-size:0.76rem;color:#94a3b8;margin:0 0 14px 0">
+      Authenticate to open Smart Pump Global Cloud Dashboard
     </p>
 
     <div id="gateBioWrap" style="display:none">
@@ -153,24 +165,24 @@
       <div class="bio-div">OR USE PASSWORD</div>
     </div>
 
-    <input type="password" id="gatePass" class="pass-inp" placeholder="Enter Password"
+    <input type="password" id="gatePass" class="pass-inp" placeholder="Enter Password" autocomplete="current-password"
            onkeydown="if(event.key==='Enter')loginWithGatePass()">
-    <div id="gateErr" style="color:#ff2a5f;font-size:0.74rem;margin-top:8px;display:none;font-weight:bold">
+    <div id="gateErr" style="color:#ff2a5f;font-size:0.75rem;margin-top:8px;display:none;font-weight:bold">
       &#10006; Incorrect Password! Access Denied.
     </div>
     <div class="btn-row" style="margin-top:12px">
-      <button class="btn-start" style="padding:11px" onclick="loginWithGatePass()">&#128275; UNLOCK DASHBOARD</button>
+      <button class="btn-start" style="min-height:46px" onclick="loginWithGatePass()">&#128275; UNLOCK DASHBOARD</button>
     </div>
     <div id="gateBioMsg" class="bio-note">
-      First time? Unlock with password, then tap <b>Setup Fingerprint</b> below.
+      First time? Unlock with password, then tap <b>SETUP FINGERPRINT</b> below.
     </div>
   </div>
 </div>
 
 <div class="win-bg" id="tmrAlert">
-  <div class="win-box" style="max-width:350px;border-color:#ff2a5f;text-align:center;padding:22px">
+  <div class="win-box" style="max-width:350px;border-color:#ff2a5f;text-align:center;padding:20px">
     <h2 style="color:#ff2a5f;margin:0 0 10px 0">&#9888; TIMER ENABLED!</h2>
-    <p style="font-size:0.84rem;color:#e2e8f0;line-height:1.45;margin:0 0 18px 0">
+    <p style="font-size:0.84rem;color:#e2e8f0;line-height:1.45;margin:0 0 16px 0">
       Automatic Timer Schedule is currently active.<br><br>
       Disable timer schedules in the <b>Timer Window</b> if you want to turn on the motor manually.
     </p>
@@ -179,9 +191,9 @@
 </div>
 
 <div class="win-bg" id="sleepAlert">
-  <div class="win-box" style="max-width:350px;border-color:#a855f7;text-align:center;padding:22px">
+  <div class="win-box" style="max-width:350px;border-color:#a855f7;text-align:center;padding:20px">
     <h2 style="color:#c084fc;margin:0 0 10px 0">&#128164; SLEEP MODE ACTIVE!</h2>
-    <p style="font-size:0.84rem;color:#e2e8f0;line-height:1.45;margin:0 0 18px 0">
+    <p style="font-size:0.84rem;color:#e2e8f0;line-height:1.45;margin:0 0 16px 0">
       The Smart Pump Controller is currently in <b>Soft Shutdown (Sleep Mode)</b>.<br><br>
       Wake up the system first to enable motor operation.
     </p>
@@ -194,22 +206,18 @@
 
 <div class="win-bg" id="winPass">
   <div class="win-box" style="max-width:360px;text-align:center;padding:20px">
-    <h2 style="color:#00f3ff;margin:0 0 8px 0;font-size:1rem">&#128274; SECURITY AUTHENTICATION</h2>
-    <p style="font-size:0.76rem;color:#94a3b8;margin:0 0 14px 0">
-      Authenticate to unlock Calibration, Safety &amp; Backlight for <b>10 minutes</b>:
+    <h2 style="color:#00f3ff;margin:0 0 8px 0;font-size:0.96rem">&#128274; ADMIN PASSWORD REQUIRED</h2>
+    <p id="passDesc" style="font-size:0.78rem;color:#94a3b8;margin:0 0 14px 0">
+      Enter Admin Password to open this setting:
     </p>
-    <div id="winPassBioWrap" style="display:none">
-      <button class="bio-btn" onclick="unlockWinWithBiometric()">&#128070; UNLOCK WITH FINGERPRINT</button>
-      <div class="bio-div">OR ENTER PASSWORD</div>
-    </div>
-    <input type="password" id="admPass" class="pass-inp" placeholder="Enter Password"
+    <input type="password" id="admPass" class="pass-inp" placeholder="Admin Password" autocomplete="off"
            onkeydown="if(event.key==='Enter')verifyPass()">
     <div id="passErr" style="color:#ff2a5f;font-size:0.75rem;margin-top:8px;display:none;font-weight:bold">
       &#10006; Incorrect Password! Access Denied.
     </div>
-    <div class="btn-row" style="margin-top:16px">
+    <div class="btn-row" style="margin-top:14px">
       <button class="btn-stop" onclick="closeWin('winPass')">CANCEL</button>
-      <button class="btn-start" onclick="verifyPass()">UNLOCK (10 MIN)</button>
+      <button class="btn-start" onclick="verifyPass()">UNLOCK</button>
     </div>
   </div>
 </div>
@@ -223,25 +231,25 @@
     <div class="win-body">
       <div class="sch-slot" style="border-color:#ffb800;background:#090702">
         <div class="sch-top">
-          <label style="font-size:0.8rem;color:#ffb800;font-weight:bold;display:flex;align-items:center;gap:6px;cursor:pointer">
-            <input type="checkbox" id="solEn" onchange="saveSolar()" style="width:16px;height:16px;accent-color:#ffb800">
+          <label style="font-size:0.8rem;color:#ffb800;font-weight:bold;display:flex;align-items:center;gap:8px;cursor:pointer">
+            <input type="checkbox" id="solEn" onchange="saveSolar()" style="width:18px;height:18px;accent-color:#ffb800">
             &#9728; SOLAR-SYNC DAYLIGHT TOP-UP MODE
           </label>
-          <div style="display:flex;align-items:center;gap:5px;font-size:0.74rem;color:#cbd5e1;flex-wrap:wrap">
+          <div style="display:flex;align-items:center;gap:5px;font-size:0.76rem;color:#cbd5e1;flex-wrap:wrap">
             <span>Hours:</span>
             <input type="number" id="solSt" min="6" max="18" value="11" onchange="saveSolar()"
-                   style="width:46px;padding:4px;background:#000;color:#ffb800;border:1px solid #ffb800;border-radius:4px;text-align:center">:00 to
+                   style="width:52px;padding:5px;background:#000;color:#ffb800;border:1px solid #ffb800;border-radius:5px;text-align:center;font-size:15px">:00 to
             <input type="number" id="solSp" min="7" max="20" value="15" onchange="saveSolar()"
-                   style="width:46px;padding:4px;background:#000;color:#ffb800;border:1px solid #ffb800;border-radius:4px;text-align:center">:00
+                   style="width:52px;padding:5px;background:#000;color:#ffb800;border:1px solid #ffb800;border-radius:5px;text-align:center;font-size:15px">:00
             <span>&bull; Trigger &le;</span>
             <input type="number" id="solTrg" min="30" max="90" value="75" onchange="saveSolar()"
-                   style="width:48px;padding:4px;background:#000;color:#00ff88;border:1px solid #00ff88;border-radius:4px;text-align:center">%
+                   style="width:54px;padding:5px;background:#000;color:#00ff88;border:1px solid #00ff88;border-radius:5px;text-align:center;font-size:15px">%
           </div>
         </div>
       </div>
       <div id="timersBox" style="display:flex;flex-direction:column;gap:8px"></div>
-      <p style="font-size:0.71rem;color:#94a3b8;margin:2px 0 0 0;text-align:center">
-        All schedules and Solar-Sync settings save automatically to non-volatile flash memory.
+      <p style="font-size:0.72rem;color:#94a3b8;margin:2px 0 0 0;text-align:center">
+        All schedules and Solar-Sync settings save automatically to ESP32 non-volatile flash memory.
       </p>
     </div>
   </div>
@@ -273,8 +281,8 @@
       </div>
       <div id="paneGraph" style="display:none;flex-direction:column;gap:8px">
         <div class="chart-single" id="barChart"></div>
-        <span style="font-size:0.66rem;color:#64748b;text-align:center">
-          All 30 days fit on a single screen without horizontal scrolling &bull; Tap any bar for exact details
+        <span style="font-size:0.68rem;color:#64748b;text-align:center">
+          All 30 days fit on a single screen &bull; Tap any bar for exact details
         </span>
       </div>
       <div id="paneFaults" style="display:none;flex-direction:column;gap:8px">
@@ -310,7 +318,7 @@
         <div class="cfg-item">
           <label>Total Tank Capacity in Liters (For Live L/m &amp; Volume)</label>
           <input type="number" step="50" id="cLiters" value="1000">
-          <div style="font-size:0.65rem;color:#94a3b8;margin-top:8px;line-height:1.35">
+          <div style="font-size:0.68rem;color:#94a3b8;margin-top:8px;line-height:1.35">
             Used to calculate live tank Liters, L/min pumping flow rate &amp; ETA to Full.
           </div>
         </div>
@@ -330,7 +338,7 @@
                   onclick="document.getElementById('cFull').value=Math.max(20.0,liveDistVal)">&#128207; Use Live Sensor cm for Motor OFF</button>
         </div>
       </div>
-      <button class="btn-start" style="padding:12px;margin-top:4px" onclick="saveCalib('sonarMsg','winSonar')">
+      <button class="btn-start" style="min-height:46px;margin-top:4px" onclick="saveCalib('sonarMsg','winSonar')">
         &#10004; SAVE TANK HEIGHT &amp; MOTOR ON/OFF DISTANCES
       </button>
       <div id="sonarMsg" style="font-size:0.78rem;color:#00ff88;text-align:center;display:none">
@@ -361,8 +369,8 @@
       </div>
       <span class="label" style="color:#00f3ff">3. Line Under-Voltage &amp; Over-Voltage Cutoff (2-Min Auto Recovery)</span>
       <div class="cfg-grid">
-        <div class="cfg-item"><label>Under-Voltage Cutoff (V)</label><input type="number" id="cVmin" value="100"></div>
-        <div class="cfg-item"><label>Over-Voltage Cutoff (V)</label><input type="number" id="cVmax" value="270"></div>
+        <div class="cfg-item"><label>Under-Voltage Cutoff (V)</label><input type="number" id="cVmin" value="175"></div>
+        <div class="cfg-item"><label>Over-Voltage Cutoff (V)</label><input type="number" id="cVmax" value="263"></div>
       </div>
       <span class="label" style="color:#ffb800">4. Software Mains Voltage Calibration (50Hz DFT True RMS)</span>
       <div class="cfg-item" style="border-color:#ffb800;background:#090702">
@@ -372,15 +380,15 @@
           <span>LOAD COMP: <b id="calPumpGain" style="color:#ffb800">1.000</b></span>
         </div>
         <label style="color:#ffb800;font-weight:bold">Enter Actual Multimeter Voltage (V AC) to Calibrate</label>
-        <div style="display:flex;gap:8px;align-items:center">
-          <input type="number" step="1" min="80" max="300" id="cRealV" placeholder="e.g. 230" style="flex:1">
-          <button class="cap-btn" style="margin-top:0;flex:1.2;background:linear-gradient(90deg,#ffb800,#00ff88)" onclick="calibrateVoltageNow()">&#9889; CALIBRATE VOLTAGE</button>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+          <input type="number" step="1" min="80" max="300" id="cRealV" placeholder="e.g. 230" style="flex:1;min-width:110px">
+          <button class="cap-btn" style="margin-top:0;flex:1.2;min-width:140px;background:linear-gradient(90deg,#ffb800,#00ff88)" onclick="calibrateVoltageNow()">&#9889; CALIBRATE VOLTAGE</button>
         </div>
         <div id="vCalMsg" style="font-size:0.74rem;color:#00ff88;text-align:center;display:none;margin-top:6px;font-weight:bold">
           Voltage Calibration Command Sent!
         </div>
       </div>
-      <button class="btn-start" style="padding:12px;margin-top:4px" onclick="saveCalib('sftMsg','winSafety')">
+      <button class="btn-start" style="min-height:46px;margin-top:4px" onclick="saveCalib('sftMsg','winSafety')">
         &#10004; SAVE INDUSTRIAL SAFETY LIMITS
       </button>
       <div id="sftMsg" style="font-size:0.78rem;color:#00ff88;text-align:center;display:none">
@@ -389,7 +397,7 @@
     </div>
   </div>
 </div><!-- ==========================================================================
-     PART 3 OF 4: MAIN SCADA MIMIC UI, TELEMETRY, SLEEP CONTROL & BIOMETRIC FOOTER
+     PART 3 OF 4: MAIN SCADA MIMIC UI, TELEMETRY, SLEEP CONTROL & FOOTER
      ========================================================================== -->
 
 <div class="hdr">
@@ -409,7 +417,7 @@
       <span id="dist" style="font-size:0.75rem;color:#00f3ff;font-weight:bold">Sensor: -- cm</span>
     </div>
     <div class="mimic-box">
-      <svg viewBox="0 0 360 220" width="100%" height="100%">
+      <svg viewBox="0 0 360 220" preserveAspectRatio="xMidYMid meet">
         <defs>
           <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse">
             <path d="M 18 0 L 0 0 0 18" fill="none" stroke="#0d1526" stroke-width="1"/>
@@ -462,19 +470,19 @@
     <div class="telem-row">
       <div class="t-box">
         <span class="label" style="font-size:0.6rem">LAST FILL DURATION</span>
-        <div id="lastDur" style="font-size:0.8rem;font-weight:bold;color:#f1f5f9;margin-top:2px">00m 00s (--:--)</div>
+        <div id="lastDur" style="font-size:0.79rem;font-weight:bold;color:#f1f5f9;margin-top:2px">00m 00s (--:--)</div>
       </div>
       <div class="t-box">
         <span class="label" style="font-size:0.6rem" id="sftSummary">DRY: 3M &bull; 40%/25M &bull; 45M</span>
-        <div id="dailyRun" style="font-size:0.84rem;font-weight:bold;color:#00ff88;margin-top:2px">Today: 0m 0s / 120m</div>
+        <div id="dailyRun" style="font-size:0.82rem;font-weight:bold;color:#00ff88;margin-top:2px">Today: 0m 0s / 120m</div>
       </div>
     </div>
   </div>
 
   <div class="card">
     <div>
-      <span class="label" id="vRangeLbl">LIVE TELEMETRY (SAFE: 100V - 270V)</span>
-      <div class="telem-row">
+      <span class="label" id="vRangeLbl">LIVE TELEMETRY (SAFE: 175V - 263V)</span>
+      <div class="telem-row" style="margin-top:6px">
         <div class="t-box">
           <span class="label" style="font-size:0.6rem">MAINS VOLTAGE</span>
           <div class="metric" id="volt">-- V</div>
@@ -489,7 +497,7 @@
     </div>
 
     <div style="width:100%">
-      <div class="status-wrap">
+      <div class="status-wrap" style="margin-bottom:6px">
         <span class="label" style="width:auto">MOTOR MATRIX</span>
         <span id="stat" class="badge b-wait">CONNECTING CLOUD...</span>
       </div>
@@ -512,13 +520,13 @@
         <span id="blValText" style="font-size:0.75rem;color:#00f3ff;font-weight:bold">25%</span>
       </div>
       <input type="range" id="blSlider" min="0" max="255" value="64"
-             onclick="checkBlLock()" oninput="updateBlLive(this.value)" onchange="setBacklight(this.value)">
+             onpointerdown="checkBlLock(event)" oninput="updateBlLive(this.value)" onchange="setBacklight(this.value)">
     </div>
 
-    <div style="width:100%;margin-top:2px">
+    <div style="width:100%">
       <div class="btn-row">
-        <button class="btn-win" onclick="openWin('winTimers')">&#9200; TIMERS &amp; SOLAR</button>
-        <button class="btn-win" onclick="openHistoryWindow()">&#128203; 30 DAYS HISTORY</button>
+        <button class="btn-win" style="margin-top:0" onclick="openWin('winTimers')">&#9200; TIMERS &amp; SOLAR</button>
+        <button class="btn-win" style="margin-top:0" onclick="openHistoryWindow()">&#128203; 30 DAYS HISTORY</button>
       </div>
       <div class="btn-row">
         <button class="btn-win" onclick="reqProtectedWin(0)">&#128274; ULTRASOUND CALIB</button>
@@ -535,7 +543,7 @@
   <button id="btnBioSetup" class="btn-bio-sm" onclick="toggleBiometricSetup()">&#128070; SETUP FINGERPRINT</button>
   <button class="btn-lock-sm" onclick="lockDashboardNow()">&#128274; LOCK</button>
 </div><!-- ==========================================================================
-     PART 4 OF 4: CLOUD MQTT ENGINE, BIOMETRIC WEBAUTHN, SLEEP & LIVE SCRIPT
+     PART 4 OF 4: CLOUD MQTT ENGINE, WEBAUTHN GATE & STRICT 2-LAYER SCRIPT
      ========================================================================== -->
 <script>
 const dNames = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
@@ -549,8 +557,8 @@ const fltNames = [
   'SENSOR COVERED / NO ECHO',
   'DRY-RUN / NO FLOW'
 ];
-const PASS_TIMEOUT_MS = 10 * 60 * 1000;
-const BIO_CRED_KEY = 'ribin_scada_bio_cred_v1';
+const BL_TIMEOUT_MS = 2 * 60 * 1000;
+const BIO_CRED_KEY  = 'ribin_scada_bio_cred_v1';
 
 const TOPIC_TELEM = 'ribin/scada/hL7OLzsN/telem';
 const TOPIC_HIST  = 'ribin/scada/hL7OLzsN/hist';
@@ -559,19 +567,20 @@ const TOPIC_CMD   = 'ribin/scada/hL7OLzsN/cmd';
 
 let mqttClient = null;
 let mqttConnecting = false;
+let reconnectTimer = null;
 let dashboardUnlocked = false;
 let bioSupported = false;
 let initSync = false, anyTmrOn = false, sysSleep = false, sonarCalibOpen = false;
-let vMinCfg = 100, vMaxCfg = 270, liveDistVal = 0;
+let vMinCfg = 175, vMaxCfg = 263, liveDistVal = 0;
 let histCache = [], fltCache = [], histMode = 0, pendingWin = 0, lastCfgObj = null;
-let authUnlockUntil = 0, lastConfirmedBl = 64, lastRxMs = 0;
+let blUnlockUntil = 0, lastConfirmedBl = 64, blDragging = false, lastRxMs = 0;
 let tmrState = [
   {en:false, d:127, st:'06:00', et:'07:00'},
   {en:false, d:127, st:'12:00', et:'13:00'},
   {en:false, d:127, st:'18:00', et:'19:00'}
 ];
 
-// --- BIOMETRIC (WEBAUTHN FINGERPRINT / FACE ID) ENGINE FOR GITHUB PAGES HTTPS ---
+// --- BIOMETRIC (WEBAUTHN FINGERPRINT / FACE ID) — LOGIN GATE ONLY ---
 function bufToB64(buf) {
   let bin = '', bytes = new Uint8Array(buf);
   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
@@ -598,22 +607,20 @@ async function initBiometricUI() {
     }
   }
 
-  let hasCred = !!getSavedBioId();
+  let hasCred  = !!getSavedBioId();
   let gateWrap = document.getElementById('gateBioWrap');
-  let winWrap  = document.getElementById('winPassBioWrap');
   let gateMsg  = document.getElementById('gateBioMsg');
   let setupBtn = document.getElementById('btnBioSetup');
 
   if (gateWrap) gateWrap.style.display = (bioSupported && hasCred) ? 'block' : 'none';
-  if (winWrap)  winWrap.style.display  = (bioSupported && hasCred) ? 'block' : 'none';
 
   if (gateMsg) {
     if (!window.isSecureContext) {
       gateMsg.innerHTML = 'Biometric login requires HTTPS (GitHub Pages). Use password below.';
     } else if (!bioSupported) {
-      gateMsg.innerHTML = 'Fingerprint/Face ID not detected on this device. Use password below.';
+      gateMsg.innerHTML = 'Fingerprint / Face ID not detected on this device. Use password below.';
     } else if (hasCred) {
-      gateMsg.innerHTML = 'Fingerprint is <b>ACTIVE</b> on this device. Tap above or use password.';
+      gateMsg.innerHTML = 'Fingerprint is <b>ACTIVE</b> for dashboard login. Critical settings still require Admin Password.';
     } else {
       gateMsg.innerHTML = 'First time? Unlock with password, then tap <b>SETUP FINGERPRINT</b> below.';
     }
@@ -649,8 +656,8 @@ async function registerBiometric() {
         rp: rpObj,
         user: {
           id: userId,
-          name: 'ribin-scada-admin',
-          displayName: "Ribin's Smart Pump Admin"
+          name: 'ribin-scada-user',
+          displayName: "Ribin's Smart Pump User"
         },
         pubKeyCredParams: [
           { type: 'public-key', alg: -7 },
@@ -658,6 +665,7 @@ async function registerBiometric() {
         ],
         authenticatorSelection: {
           authenticatorAttachment: 'platform',
+          residentKey: 'preferred',
           userVerification: 'required'
         },
         timeout: 60000,
@@ -668,7 +676,7 @@ async function registerBiometric() {
     if (cred && cred.rawId) {
       localStorage.setItem(BIO_CRED_KEY, bufToB64(cred.rawId));
       await initBiometricUI();
-      alert('Fingerprint / Face ID registered! Next time you can unlock with a single tap.');
+      alert('Fingerprint / Face ID enabled for dashboard login! Calibration, Safety & Backlight still require Admin Password.');
     }
   } catch (e) {
     if (e && e.name !== 'NotAllowedError') {
@@ -704,9 +712,12 @@ async function verifyBiometricAssertion() {
 
 function unlockDashboard() {
   dashboardUnlocked = true;
+  blUnlockUntil = 0; // Strictly keep Backlight & Admin settings locked after login
+  updateBlLockUI();
   document.getElementById('loginGate').style.display = 'none';
   document.getElementById('gatePass').value = '';
   document.getElementById('gateErr').style.display = 'none';
+  updateBodyScrollLock();
   initBiometricUI();
   if (!mqttClient || !mqttClient.isConnected()) {
     startCloudEngine();
@@ -738,22 +749,11 @@ function loginWithGatePass() {
   }
 }
 
-async function unlockWinWithBiometric() {
-  let errEl = document.getElementById('passErr');
-  errEl.style.display = 'none';
-  let ok = await verifyBiometricAssertion();
-  if (ok) {
-    authUnlockUntil = Date.now() + PASS_TIMEOUT_MS;
-    updateBlLockUI();
-    closeWin('winPass');
-    launchProtectedWin(pendingWin);
-  } else {
-    errEl.innerHTML = '&#10006; Biometric cancelled or failed. Use password below.';
-    errEl.style.display = 'block';
-  }
+function toggleBiometricSetup() {
+  reqProtectedWin(3);
 }
 
-function toggleBiometricSetup() {
+function runBiometricSetupAction() {
   if (getSavedBioId()) {
     if (confirm('Fingerprint login is currently ON for this device. Disable and remove saved biometric key?')) {
       localStorage.removeItem(BIO_CRED_KEY);
@@ -770,21 +770,31 @@ function lockDashboardNow() {
     sendApiCmd('/calib_mode?en=0&pw=12345678');
   }
   ['tmrAlert','sleepAlert','winPass','winTimers','winHistory','winSonar','winSafety'].forEach(closeWin);
-  authUnlockUntil = 0;
+  blUnlockUntil = 0;
+  blDragging = false;
   dashboardUnlocked = false;
   updateBlLockUI();
   document.getElementById('gatePass').value = '';
   document.getElementById('gateErr').style.display = 'none';
   document.getElementById('loginGate').style.display = 'flex';
+  updateBodyScrollLock();
   initBiometricUI();
 }
 
-// --- CLOUD MQTT ENGINE ---
+// --- CLOUD MQTT ENGINE (WSS PORT 8084, ZERO STACKED RECONNECTS) ---
 function setCloudStatus(state, text) {
   let pill = document.getElementById('cloudPill');
   if (!pill) return;
   pill.className = 'cloud-pill ' + (state === 'ok' ? 'c-ok' : (state === 'err' ? 'c-err' : 'c-wait'));
   pill.innerHTML = '&#9729; CLOUD MQTT: ' + text;
+}
+
+function scheduleReconnect(delayMs) {
+  if (reconnectTimer) clearTimeout(reconnectTimer);
+  reconnectTimer = setTimeout(() => {
+    reconnectTimer = null;
+    startCloudEngine();
+  }, delayMs);
 }
 
 function sendApiCmd(urlPath) {
@@ -796,7 +806,7 @@ function sendApiCmd(urlPath) {
       return Promise.resolve('OK');
     } catch (e) {}
   }
-  if (dashboardUnlocked) startCloudEngine();
+  startCloudEngine();
   return Promise.resolve('OFFLINE');
 }
 
@@ -807,20 +817,22 @@ function startCloudEngine() {
     setCloudStatus('err', 'LIBRARY LOAD FAILED');
     return;
   }
+  if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
   mqttConnecting = true;
   setCloudStatus('wait', 'CONNECTING...');
-  let cid = 'ribin_gh_' + Math.random().toString(16).substr(2, 8);
-  mqttClient = new Paho.MQTT.Client('broker.emqx.io', 8084, '/mqtt', cid);
 
-  mqttClient.onConnectionLost = () => {
+  let cid = 'ribin_gh_' + Math.random().toString(16).slice(2, 10);
+  let client = new Paho.MQTT.Client('broker.emqx.io', 8084, '/mqtt', cid);
+  mqttClient = client;
+
+  client.onConnectionLost = () => {
+    if (mqttClient !== client) return;
     mqttConnecting = false;
     setCloudStatus('err', 'RECONNECTING...');
-    if (dashboardUnlocked) {
-      setTimeout(() => { mqttClient = null; startCloudEngine(); }, 3000);
-    }
+    scheduleReconnect(3000);
   };
 
-  mqttClient.onMessageArrived = (msg) => {
+  client.onMessageArrived = (msg) => {
     try {
       if (msg.destinationName === TOPIC_TELEM) {
         lastRxMs = Date.now();
@@ -836,30 +848,31 @@ function startCloudEngine() {
     } catch (e) {}
   };
 
-  mqttClient.connect({
+  client.connect({
     useSSL: true,
     timeout: 10,
     keepAliveInterval: 30,
     onSuccess: () => {
+      if (mqttClient !== client) return;
       mqttConnecting = false;
       setCloudStatus('ok', 'CONNECTED');
-      mqttClient.subscribe(TOPIC_TELEM);
-      mqttClient.subscribe(TOPIC_HIST);
-      mqttClient.subscribe(TOPIC_FLT);
+      client.subscribe(TOPIC_TELEM);
+      client.subscribe(TOPIC_HIST);
+      client.subscribe(TOPIC_FLT);
       sendApiCmd('/sync_all');
     },
     onFailure: () => {
+      if (mqttClient !== client) return;
       mqttConnecting = false;
       setCloudStatus('err', 'RETRYING...');
-      if (dashboardUnlocked) {
-        setTimeout(() => { mqttClient = null; startCloudEngine(); }, 3500);
-      }
+      scheduleReconnect(3500);
     }
   });
 }
 
 function manualCloudSync() {
   if (!mqttClient || !mqttClient.isConnected()) {
+    try { if (mqttClient) mqttClient.disconnect(); } catch (e) {}
     mqttClient = null;
     mqttConnecting = false;
     startCloudEngine();
@@ -869,25 +882,50 @@ function manualCloudSync() {
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && dashboardUnlocked) {
+  if (document.visibilityState === 'visible') {
     if (!mqttClient || !mqttClient.isConnected()) {
       mqttClient = null;
       mqttConnecting = false;
       startCloudEngine();
-    } else {
+    } else if (dashboardUnlocked) {
       sendApiCmd('/sync_all');
     }
   }
 });
 
-// --- UI WINDOWS & SETTINGS AUTH ---
-function openWin(id) { document.getElementById(id).style.display = 'flex'; }
-function closeWin(id) { document.getElementById(id).style.display = 'none'; }
+window.addEventListener('pagehide', () => {
+  if (sonarCalibOpen) {
+    sonarCalibOpen = false;
+    sendApiCmd('/calib_mode?en=0&pw=12345678');
+  }
+});
+
+window.addEventListener('pointerup', () => { blDragging = false; });
+window.addEventListener('pointercancel', () => { blDragging = false; });
+
+// --- MODAL MANAGEMENT & STRICT ADMIN PASSWORD LAYER ---
+function updateBodyScrollLock() {
+  let gateOpen = document.getElementById('loginGate').style.display !== 'none';
+  let anyWin = ['tmrAlert','sleepAlert','winPass','winTimers','winHistory','winSonar','winSafety']
+    .some(id => document.getElementById(id).style.display === 'flex');
+  if (gateOpen || anyWin) document.body.classList.add('modal-open');
+  else document.body.classList.remove('modal-open');
+}
+
+function openWin(id) {
+  document.getElementById(id).style.display = 'flex';
+  updateBodyScrollLock();
+}
+
+function closeWin(id) {
+  document.getElementById(id).style.display = 'none';
+  updateBodyScrollLock();
+}
 
 function updateBlLockUI() {
   let st = document.getElementById('blLockSt');
   if (!st) return;
-  if (Date.now() < authUnlockUntil) {
+  if (Date.now() < blUnlockUntil) {
     st.innerText = '(UNLOCKED)';
     st.style.color = '#00ff88';
   } else {
@@ -898,46 +936,56 @@ function updateBlLockUI() {
 
 function populateCfgFields(c) {
   if (!c) return;
-  document.getElementById('cEmpty').value = c.te;
-  document.getElementById('cOnCm').value  = c.onC;
-  document.getElementById('cFull').value  = c.tf;
+  document.getElementById('cEmpty').value  = c.te;
+  document.getElementById('cOnCm').value   = c.onC;
+  document.getElementById('cFull').value   = c.tf;
   document.getElementById('cLiters').value = c.lit;
-  document.getElementById('cDryM').value  = c.drM;
-  document.getElementById('cDryP').value  = c.drP;
-  document.getElementById('cCoolS').value = c.clS;
-  document.getElementById('cChkP').value  = c.c1P;
-  document.getElementById('cChkM').value  = c.c1M;
-  document.getElementById('cMaxM').value  = c.c2M;
-  document.getElementById('cVmin').value  = c.vMin;
-  document.getElementById('cVmax').value  = c.vMax;
-  document.getElementById('solEn').checked = c.sEn;
-  document.getElementById('solSt').value  = c.sSt;
-  document.getElementById('solSp').value  = c.sSp;
-  document.getElementById('solTrg').value = c.sTrg;
+  document.getElementById('cDryM').value   = c.drM;
+  document.getElementById('cDryP').value   = c.drP;
+  document.getElementById('cCoolS').value  = c.clS;
+  document.getElementById('cChkP').value   = c.c1P;
+  document.getElementById('cChkM').value   = c.c1M;
+  document.getElementById('cMaxM').value   = c.c2M;
+  document.getElementById('cVmin').value   = c.vMin;
+  document.getElementById('cVmax').value   = c.vMax;
+  document.getElementById('solEn').checked = !!c.sEn;
+  document.getElementById('solSt').value   = c.sSt;
+  document.getElementById('solSp').value   = c.sSp;
+  document.getElementById('solTrg').value  = c.sTrg;
 }
 
 function launchProtectedWin(target) {
   populateCfgFields(lastCfgObj);
-  if (target === 0) openSonarCalib();
-  else if (target === 1) {
+  if (target === 0) {
+    openSonarCalib();
+  } else if (target === 1) {
     sonarCalibOpen = true;
     sendApiCmd('/calib_mode?en=1&pw=12345678');
     openWin('winSafety');
   } else if (target === 2) {
+    blUnlockUntil = Date.now() + BL_TIMEOUT_MS;
     updateBlLockUI();
+  } else if (target === 3) {
+    runBiometricSetupAction();
   }
 }
 
 function reqProtectedWin(target) {
   pendingWin = target;
-  if (Date.now() < authUnlockUntil) {
-    launchProtectedWin(target);
+  if (target === 2 && Date.now() < blUnlockUntil) {
+    updateBlLockUI();
     return;
   }
   if (document.getElementById('winPass').style.display === 'flex') return;
+  let descEl = document.getElementById('passDesc');
+  if (descEl) {
+    if (target === 0)      descEl.innerHTML = 'Enter Admin Password for <b>Ultrasound Calibration</b>:';
+    else if (target === 1) descEl.innerHTML = 'Enter Admin Password for <b>Safety &amp; Voltage Settings</b>:';
+    else if (target === 2) descEl.innerHTML = 'Enter Admin Password to unlock <b>Backlight Dimmer</b> (2 mins):';
+    else if (target === 3) descEl.innerHTML = 'Enter Admin Password to <b>Setup / Remove Fingerprint</b>:';
+  }
   document.getElementById('admPass').value = '';
   document.getElementById('passErr').style.display = 'none';
-  initBiometricUI();
   openWin('winPass');
   setTimeout(() => document.getElementById('admPass').focus(), 80);
 }
@@ -945,8 +993,6 @@ function reqProtectedWin(target) {
 function verifyPass() {
   let pw = document.getElementById('admPass').value;
   if (pw === '12345678') {
-    authUnlockUntil = Date.now() + PASS_TIMEOUT_MS;
-    updateBlLockUI();
     closeWin('winPass');
     launchProtectedWin(pendingWin);
   } else {
@@ -1012,7 +1058,7 @@ function setHistView(mode) {
   document.getElementById('btnToggleGraph').innerHTML =
     (mode === 1) ? '&#128203; 30D TABLE' : '&#128202; BAR GRAPH';
   if (mode === 0) document.getElementById('selBarTxt').innerHTML = '30-Day Motor Runtime Log';
-  else if (mode === 1) selectBar(29);
+  else if (mode === 1) selectBar(histCache.length ? histCache.length - 1 : 0);
   else if (mode === 2) {
     document.getElementById('selBarTxt').innerHTML = 'Non-Volatile Black-Box Alarm Recorder';
     sendApiCmd('/sync_all');
@@ -1042,16 +1088,18 @@ function exportCSV() {
     }
   });
   let b = new Blob([csv], {type:'text/csv'});
+  let url = URL.createObjectURL(b);
   let a = document.createElement('a');
-  a.href = URL.createObjectURL(b);
+  a.href = url;
   a.download = 'smart_pump_scada_log.csv';
   a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function buildTimersUI() {
   let h = '';
   for (let i = 0; i < 3; i++) {
-    h += `<div class="sch-slot"><div class="sch-top"><label style="font-size:0.8rem;color:#00f3ff;font-weight:bold;display:flex;align-items:center;gap:6px;cursor:pointer"><input type="checkbox" id="tEn${i}" onchange="saveTmr(${i})" style="width:16px;height:16px;accent-color:#00f3ff"> SCHEDULE ${i + 1}</label><div style="display:flex;align-items:center;gap:6px"><input type="time" id="tSt${i}" value="06:00" onchange="saveTmr(${i})"><span style="font-size:0.75rem;color:#94a3b8">to</span><input type="time" id="tEt${i}" value="07:00" onchange="saveTmr(${i})"></div></div><div class="days-row">`;
+    h += `<div class="sch-slot"><div class="sch-top"><label style="font-size:0.8rem;color:#00f3ff;font-weight:bold;display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="tEn${i}" onchange="saveTmr(${i})" style="width:18px;height:18px;accent-color:#00f3ff"> SCHEDULE ${i + 1}</label><div style="display:flex;align-items:center;gap:6px"><input type="time" id="tSt${i}" value="06:00" onchange="saveTmr(${i})"><span style="font-size:0.75rem;color:#94a3b8">to</span><input type="time" id="tEt${i}" value="07:00" onchange="saveTmr(${i})"></div></div><div class="days-row">`;
     for (let d = 0; d < 7; d++) h += `<div class="d-btn on" id="tD${i}_${d}" onclick="togDay(${i},${d})">${dNames[d]}</div>`;
     h += `</div></div>`;
   }
@@ -1063,10 +1111,11 @@ function syncTimersUI() {
   anyTmrOn = false;
   for (let i = 0; i < 3; i++) {
     let t = tmrState[i];
+    if (!t) continue;
     if (t.en) anyTmrOn = true;
-    document.getElementById('tEn' + i).checked = t.en;
-    document.getElementById('tSt' + i).value   = t.st;
-    document.getElementById('tEt' + i).value   = t.et;
+    document.getElementById('tEn' + i).checked = !!t.en;
+    document.getElementById('tSt' + i).value   = t.st || '06:00';
+    document.getElementById('tEt' + i).value   = t.et || '07:00';
     for (let d = 0; d < 7; d++) {
       let el = document.getElementById(`tD${i}_${d}`);
       if ((t.d >> d) & 1) el.classList.add('on');
@@ -1092,14 +1141,28 @@ function saveTmr(slot) {
 
 function saveSolar() {
   let en  = document.getElementById('solEn').checked ? 1 : 0;
-  let st  = document.getElementById('solSt').value;
-  let sp  = document.getElementById('solSp').value;
-  let trg = document.getElementById('solTrg').value;
+  let st  = Math.min(18, Math.max(6, parseInt(document.getElementById('solSt').value, 10) || 11));
+  let sp  = Math.min(20, Math.max(st + 1, parseInt(document.getElementById('solSp').value, 10) || 15));
+  let trg = Math.min(90, Math.max(30, parseInt(document.getElementById('solTrg').value, 10) || 75));
+  document.getElementById('solSt').value  = st;
+  document.getElementById('solSp').value  = sp;
+  document.getElementById('solTrg').value = trg;
   sendApiCmd(`/solar?en=${en}&st=${st}&sp=${sp}&trg=${trg}`);
 }
 
 function saveCalib(msgId, winId) {
-  let q = `/config?pw=12345678&te=${document.getElementById('cEmpty').value}&onC=${document.getElementById('cOnCm').value}&tf=${document.getElementById('cFull').value}&lit=${document.getElementById('cLiters').value}&drM=${document.getElementById('cDryM').value}&drP=${document.getElementById('cDryP').value}&clS=${document.getElementById('cCoolS').value}&c1P=${document.getElementById('cChkP').value}&c1M=${document.getElementById('cChkM').value}&c2M=${document.getElementById('cMaxM').value}&vMin=${document.getElementById('cVmin').value}&vMax=${document.getElementById('cVmax').value}`;
+  let te  = parseFloat(document.getElementById('cEmpty').value);
+  let tf  = parseFloat(document.getElementById('cFull').value);
+  let onC = parseFloat(document.getElementById('cOnCm').value);
+  if (isNaN(te) || isNaN(tf) || isNaN(onC) || te < 25 || tf < 20 || tf >= te - 5) {
+    alert('Check distances: Tank Height must be >= 25 cm, Full Distance >= 20 cm, and Height > Full + 5 cm.');
+    return;
+  }
+  if (onC <= tf + 2 || onC > te) {
+    alert('Motor Auto-ON distance must be between Full Distance + 2 cm and Tank Total Height.');
+    return;
+  }
+  let q = `/config?pw=12345678&te=${te}&onC=${onC}&tf=${tf}&lit=${document.getElementById('cLiters').value}&drM=${document.getElementById('cDryM').value}&drP=${document.getElementById('cDryP').value}&clS=${document.getElementById('cCoolS').value}&c1P=${document.getElementById('cChkP').value}&c1M=${document.getElementById('cChkM').value}&c2M=${document.getElementById('cMaxM').value}&vMin=${document.getElementById('cVmin').value}&vMax=${document.getElementById('cVmax').value}`;
   sendApiCmd(q).then(() => {
     initSync = false;
     sonarCalibOpen = false;
@@ -1111,12 +1174,15 @@ function saveCalib(msgId, winId) {
 }
 
 function fmtMMSS(s) {
-  let m = Math.floor(s / 60), sec = s % 60;
+  let n = Math.max(0, parseInt(s, 10) || 0);
+  let m = Math.floor(n / 60), sec = n % 60;
   return (m < 10 ? '0' + m : m) + ':' + (sec < 10 ? '0' + sec : sec);
 }
 
 function renderTelem(d) {
-  liveDistVal = d.dist;
+  if (!d || typeof d !== 'object') return;
+  let pct = Math.min(100, Math.max(0, Number(d.p) || 0));
+  liveDistVal = Number(d.dist) || 0;
   sysSleep = !!d.sleep;
   updateBlLockUI();
 
@@ -1131,72 +1197,80 @@ function renderTelem(d) {
     }
   }
 
-  let curL = d.cfg ? Math.round((d.p * d.cfg.lit) / 100) : 0;
-  document.getElementById('lvl').innerText = d.p + '% (' + curL + 'L)';
-  document.getElementById('svgPct').textContent = d.p + '% • ' + curL + 'L';
+  let curL = d.cfg ? Math.round((pct * (Number(d.cfg.lit) || 0)) / 100) : 0;
+  document.getElementById('lvl').innerText = pct + '% (' + curL + 'L)';
+  document.getElementById('svgPct').textContent = pct + '% • ' + curL + 'L';
 
-  let distStr = d.maxR ? 'MAX REACHED (<20cm)' : (d.dist + ' cm');
+  let distStr = d.maxR ? 'MAX REACHED (<20cm)' : (liveDistVal.toFixed(1) + ' cm');
   document.getElementById('dist').innerText = 'Sensor: ' + distStr;
-  document.getElementById('volt').innerText = d.vText;
+  document.getElementById('volt').innerText = d.vText || '-- V';
 
-  let clv = document.getElementById('calLiveV'); if (clv) clv.innerText = d.vText;
-  let ccf = document.getElementById('calCurFactor'); if (ccf && d.vCal) ccf.innerText = Number(d.vCal).toFixed(3);
+  let clv = document.getElementById('calLiveV'); if (clv) clv.innerText = d.vText || '-- V';
+  let ccf = document.getElementById('calCurFactor'); if (ccf && d.vCal !== undefined) ccf.innerText = Number(d.vCal).toFixed(3);
   let cpg = document.getElementById('calPumpGain'); if (cpg && d.pGain !== undefined) cpg.innerText = Number(d.pGain).toFixed(3);
 
   document.getElementById('calLiveCm').innerText  = distStr;
-  document.getElementById('calLivePct').innerText = d.p + '% (' + curL + 'L)';
-  document.getElementById('sysTime').innerText    = d.time + ' (CLOUD)';
+  document.getElementById('calLivePct').innerText = pct + '% (' + curL + 'L)';
+  document.getElementById('sysTime').innerText    = (d.time || '--:--:--') + ' (CLOUD)';
   document.getElementById('runTmr').innerText     = fmtMMSS(d.fillS);
-  document.getElementById('flowTxt').innerText    = d.pump ? (d.flL > 0 ? (d.flL.toFixed(1) + ' L/m (' + d.flP.toFixed(1) + '%/m)') : 'CALC...') : '0.0 L/m';
-  document.getElementById('etaTxt').innerText     = d.pump ? (d.eta >= 0 ? fmtMMSS(d.eta) : 'CALC...') : '--:--';
+  let flL = Number(d.flL) || 0, flP = Number(d.flP) || 0;
+  document.getElementById('flowTxt').innerText    = d.pump ? (flL > 0 ? (flL.toFixed(1) + ' L/m (' + flP.toFixed(1) + '%/m)') : 'CALC...') : '0.0 L/m';
+  document.getElementById('etaTxt').innerText     = d.pump ? ((d.eta !== undefined && d.eta >= 0) ? fmtMMSS(d.eta) : 'CALC...') : '--:--';
 
-  let lm = Math.floor(d.lastS / 60), ls = d.lastS % 60;
-  document.getElementById('lastDur').innerText = (lm < 10 ? '0' + lm : lm) + 'm ' + (ls < 10 ? '0' + ls : ls) + 's ' + (d.stamp || '');
-  let dm = Math.floor(d.dayS / 60), ds = d.dayS % 60;
+  let lastS = Number(d.lastS) || 0, dayS = Number(d.dayS) || 0;
+  let lm = Math.floor(lastS / 60), ls = lastS % 60;
+  document.getElementById('lastDur').innerText  = (lm < 10 ? '0' + lm : lm) + 'm ' + (ls < 10 ? '0' + ls : ls) + 's ' + (d.stamp || '');
+  let dm = Math.floor(dayS / 60), ds = dayS % 60;
   document.getElementById('dailyRun').innerText = `Today: ${dm}m ${ds}s / 120m`;
 
-  anyTmrOn = d.anyTmr;
+  anyTmrOn = !!d.anyTmr;
   let dot = document.getElementById('netDot');
   if (d.time === 'OFFLINE') {
     dot.style.background = '#ff2a5f';
-    dot.style.boxShadow = '0 0 8px #ff2a5f';
+    dot.style.boxShadow  = '0 0 8px #ff2a5f';
   } else {
     dot.style.background = '#00ff88';
-    dot.style.boxShadow = '0 0 8px #00ff88';
+    dot.style.boxShadow  = '0 0 8px #00ff88';
+  }
+
+  if (d.bl !== undefined && !blDragging) {
+    lastConfirmedBl = Number(d.bl);
+    document.getElementById('blSlider').value = lastConfirmedBl;
+    document.getElementById('blValText').innerText = Math.round((lastConfirmedBl / 255) * 100) + '%';
   }
 
   if (d.cfg) {
     lastCfgObj = d.cfg;
-    vMinCfg = d.cfg.vMin;
-    vMaxCfg = d.cfg.vMax;
-    document.getElementById('tankHInfo').innerText = `H:${d.cfg.te}cm • ON:${d.cfg.onC}cm • OFF:${d.cfg.tf}cm`;
-    document.getElementById('vRangeLbl').innerText = `LIVE TELEMETRY (SAFE: ${d.cfg.vMin}V - ${d.cfg.vMax}V)`;
+    vMinCfg = Number(d.cfg.vMin) || 175;
+    vMaxCfg = Number(d.cfg.vMax) || 263;
+    document.getElementById('tankHInfo').innerText  = `H:${d.cfg.te}cm • ON:${d.cfg.onC}cm • OFF:${d.cfg.tf}cm`;
+    document.getElementById('vRangeLbl').innerText  = `LIVE TELEMETRY (SAFE: ${vMinCfg}V - ${vMaxCfg}V)`;
     document.getElementById('sftSummary').innerText = `DRY:${d.cfg.drM}M • ${d.cfg.c1P}%/${d.cfg.c1M}M • ${d.cfg.c2M}M`;
     if (!initSync) {
       initSync = true;
-      lastConfirmedBl = d.bl;
-      document.getElementById('blSlider').value = d.bl;
-      document.getElementById('blValText').innerText = Math.round((d.bl / 255) * 100) + '%';
-      tmrState = d.tmrs;
-      syncTimersUI();
+      if (Array.isArray(d.tmrs) && d.tmrs.length === 3) {
+        tmrState = d.tmrs;
+        syncTimersUI();
+      }
       populateCfgFields(d.cfg);
     }
   }
 
-  let col = (d.p >= 75) ? '#00ff88' : (d.p >= 50) ? '#00f3ff' : (d.p >= 30) ? '#ffb800' : '#ff2a5f';
-  document.getElementById('waterGrp').setAttribute('transform', 'translate(0,' + (154 - ((d.p / 100) * 154)) + ')');
+  let col = (pct >= 75) ? '#00ff88' : (pct >= 50) ? '#00f3ff' : (pct >= 30) ? '#ffb800' : '#ff2a5f';
+  document.getElementById('waterGrp').setAttribute('transform', 'translate(0,' + (154 - ((pct / 100) * 154)) + ')');
   document.getElementById('wPath1').setAttribute('fill', col);
   document.getElementById('wPath2').setAttribute('fill', col);
 
   let lb = document.getElementById('lBar');
-  lb.style.width = d.p + '%';
+  lb.style.width = pct + '%';
   lb.style.background = col;
 
+  let vNum = Number(d.v) || 0;
   let vb = document.getElementById('vBar');
-  let vp = Math.min(100, Math.max(0, (d.v / 300) * 100));
+  let vp = Math.min(100, Math.max(0, (vNum / 300) * 100));
   vb.style.width = (d.noCur ? 0 : vp) + '%';
-  vb.style.background = (d.v >= vMinCfg && d.v <= vMaxCfg) ? '#00ff88' : '#ff2a5f';
-  document.getElementById('volt').style.color = (d.noCur) ? '#ffb800' : ((d.v >= vMinCfg && d.v <= vMaxCfg) ? '#00f3ff' : '#ff2a5f');
+  vb.style.background = (vNum >= vMinCfg && vNum <= vMaxCfg) ? '#00ff88' : '#ff2a5f';
+  document.getElementById('volt').style.color = (d.noCur) ? '#ffb800' : ((vNum >= vMinCfg && vNum <= vMaxCfg) ? '#00f3ff' : '#ff2a5f');
 
   let st  = document.getElementById('stat');
   let imp = document.getElementById('pumpImpeller');
@@ -1212,7 +1286,7 @@ function renderTelem(d) {
   if (d.sleep) {
     st.className = 'badge b-sleep'; st.innerText = 'SLEEP MODE (SOFT OFF)'; vl.setAttribute('fill', '#a855f7');
   } else if (d.fault) {
-    st.className = 'badge b-flt'; st.innerText = d.faultMsg; vl.setAttribute('fill', '#ff2a5f');
+    st.className = 'badge b-flt'; st.innerText = d.faultMsg || 'FAULT'; vl.setAttribute('fill', '#ff2a5f');
   } else if (d.calLock) {
     st.className = 'badge b-wait'; st.innerText = 'CALIBRATION MODE (MOTOR OFF)'; vl.setAttribute('fill', '#ffb800');
   } else if (d.noCur) {
@@ -1239,42 +1313,45 @@ function renderTelem(d) {
 }
 
 function selectBar(idx) {
-  if (!histCache[idx]) return;
+  if (!histCache || !histCache.length) return;
+  let safeIdx = Math.max(0, Math.min(idx, histCache.length - 1));
   let yr = new Date().getFullYear();
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < histCache.length; i++) {
     let el = document.getElementById('bCol' + i);
-    if (el) el.className = (i === idx) ? 'b-col sel' : 'b-col';
+    if (el) el.className = (i === safeIdx) ? 'b-col sel' : 'b-col';
   }
-  let x = histCache[idx], m = Math.floor(x.s / 60), s = x.s % 60;
-  let dStr = (x.d > 0) ? ((x.d < 10 ? '0' + x.d : x.d) + '/' + (x.m < 10 ? '0' + x.m : x.m) + '/' + yr) : ('Day -' + (29 - idx));
+  let x = histCache[safeIdx], m = Math.floor(x.s / 60), s = x.s % 60;
+  let dStr = (x.d > 0) ? ((x.d < 10 ? '0' + x.d : x.d) + '/' + (x.m < 10 ? '0' + x.m : x.m) + '/' + yr) : ('Day -' + (histCache.length - 1 - safeIdx));
   document.getElementById('selBarTxt').innerHTML =
-    `DATE: <b style="color:#fff">${dStr}${idx === 29 ? ' (Today)' : ''}</b> &bull; RUN: <b style="color:#00ff88">${m}m ${s}s</b> &bull; CYCLES: <b style="color:#ffe000">${x.c}</b>`;
+    `DATE: <b style="color:#fff">${dStr}${safeIdx === histCache.length - 1 ? ' (Today)' : ''}</b> &bull; RUN: <b style="color:#00ff88">${m}m ${s}s</b> &bull; CYCLES: <b style="color:#ffe000">${x.c}</b>`;
 }
 
 function renderHistory(arr) {
+  if (!Array.isArray(arr)) return;
   histCache = arr;
   let yr = new Date().getFullYear();
   let maxS = 60, totS = 0, bHtml = '', tHtml = '';
   arr.forEach(x => { if (x.s > maxS) maxS = x.s; totS += x.s; });
   arr.forEach((x, idx) => {
     let hPct = Math.max(4, Math.round((x.s / maxS) * 100));
-    let dStr = (x.d > 0) ? ((x.d < 10 ? '0' + x.d : x.d) + '/' + (x.m < 10 ? '0' + x.m : x.m)) : ('D' + (30 - idx));
+    let dStr = (x.d > 0) ? ((x.d < 10 ? '0' + x.d : x.d) + '/' + (x.m < 10 ? '0' + x.m : x.m)) : ('D' + (arr.length - idx));
     let bg = (x.s >= 7200) ? 'linear-gradient(to top,#d91b4b,#ff2a5f)' : (x.s > 0 ? 'linear-gradient(to top,#0088ff,#00ff88)' : '#1e293b');
-    bHtml += `<div class="b-col ${idx === 29 ? 'sel' : ''}" id="bCol${idx}" onclick="selectBar(${idx})" onmouseenter="selectBar(${idx})"><div class="b-fill" style="height:${hPct}%;background:${bg}"></div><span class="b-dt">${dStr}</span></div>`;
+    bHtml += `<div class="b-col ${idx === arr.length - 1 ? 'sel' : ''}" id="bCol${idx}" onclick="selectBar(${idx})"><div class="b-fill" style="height:${hPct}%;background:${bg}"></div><span class="b-dt">${dStr}</span></div>`;
   });
   for (let i = arr.length - 1; i >= 0; i--) {
     let x = arr[i], m = Math.floor(x.s / 60), s = x.s % 60;
-    let dStr = (x.d > 0) ? ((x.d < 10 ? '0' + x.d : x.d) + '/' + (x.m < 10 ? '0' + x.m : x.m) + '/' + yr) : ('Day -' + (29 - i));
-    tHtml += `<tr><td><b>${dStr}</b> ${i === 29 ? '<span style="color:#00ff88">(Today)</span>' : ''}</td><td>${x.c} Cycles</td><td style="color:#00f3ff;font-weight:bold">${m}m ${s}s</td><td><span style="color:${x.s >= 7200 ? '#ff2a5f' : '#00ff88'}">${x.s >= 7200 ? 'MAX LIMIT' : 'NORMAL'}</span></td></tr>`;
+    let dStr = (x.d > 0) ? ((x.d < 10 ? '0' + x.d : x.d) + '/' + (x.m < 10 ? '0' + x.m : x.m) + '/' + yr) : ('Day -' + (arr.length - 1 - i));
+    tHtml += `<tr><td><b>${dStr}</b> ${i === arr.length - 1 ? '<span style="color:#00ff88">(Today)</span>' : ''}</td><td>${x.c} Cycles</td><td style="color:#00f3ff;font-weight:bold">${m}m ${s}s</td><td><span style="color:${x.s >= 7200 ? '#ff2a5f' : '#00ff88'}">${x.s >= 7200 ? 'MAX LIMIT' : 'NORMAL'}</span></td></tr>`;
   }
   document.getElementById('barChart').innerHTML = bHtml;
   document.getElementById('histBody').innerHTML = tHtml;
   let tm = Math.floor(totS / 60), ts = totS % 60;
   document.getElementById('histSum').innerText = `30-Day Total: ${tm}m ${ts}s`;
-  if (histMode === 1) selectBar(29);
+  if (histMode === 1) selectBar(arr.length - 1);
 }
 
 function renderFaults(arr) {
+  if (!Array.isArray(arr)) return;
   fltCache = arr;
   let fHtml = '', cnt = 0;
   arr.forEach((f) => {
@@ -1320,30 +1397,37 @@ function rebootSystem() {
   }
 }
 
-function checkBlLock() {
-  if (Date.now() >= authUnlockUntil) {
+function checkBlLock(ev) {
+  if (Date.now() >= blUnlockUntil) {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    blDragging = false;
     let sl = document.getElementById('blSlider');
-    if (sl) sl.value = lastConfirmedBl;
-    document.getElementById('blValText').innerText = Math.round((lastConfirmedBl / 255) * 100) + '%';
-    reqProtectedWin(2);
-  }
-}
-
-function updateBlLive(v) {
-  if (Date.now() >= authUnlockUntil) {
-    let sl = document.getElementById('blSlider');
-    if (sl) sl.value = lastConfirmedBl;
+    if (sl) { sl.value = lastConfirmedBl; sl.blur(); }
     document.getElementById('blValText').innerText = Math.round((lastConfirmedBl / 255) * 100) + '%';
     reqProtectedWin(2);
     return;
   }
+  blDragging = true;
+}
+
+function updateBlLive(v) {
+  if (Date.now() >= blUnlockUntil) {
+    blDragging = false;
+    let sl = document.getElementById('blSlider');
+    if (sl) { sl.value = lastConfirmedBl; sl.blur(); }
+    document.getElementById('blValText').innerText = Math.round((lastConfirmedBl / 255) * 100) + '%';
+    reqProtectedWin(2);
+    return;
+  }
+  blDragging = true;
   document.getElementById('blValText').innerText = Math.round((v / 255) * 100) + '%';
 }
 
 function setBacklight(v) {
-  if (Date.now() >= authUnlockUntil) {
+  blDragging = false;
+  if (Date.now() >= blUnlockUntil) {
     let sl = document.getElementById('blSlider');
-    if (sl) sl.value = lastConfirmedBl;
+    if (sl) { sl.value = lastConfirmedBl; sl.blur(); }
     document.getElementById('blValText').innerText = Math.round((lastConfirmedBl / 255) * 100) + '%';
     reqProtectedWin(2);
     return;
@@ -1353,18 +1437,19 @@ function setBacklight(v) {
   sendApiCmd('/backlight?pw=12345678&val=' + lastConfirmedBl);
 }
 
-// Keep calibration lock alive while Calibration/Safety window is open + update lock label
 setInterval(() => {
   updateBlLockUI();
   if (dashboardUnlocked && sonarCalibOpen) {
     sendApiCmd('/calib_mode?en=1&pw=12345678');
   }
-  if (dashboardUnlocked && lastRxMs > 0 && (Date.now() - lastRxMs) > 15000 && mqttClient && mqttClient.isConnected()) {
+  if (lastRxMs > 0 && (Date.now() - lastRxMs) > 15000 && mqttClient && mqttClient.isConnected()) {
     setCloudStatus('wait', 'WAITING FOR ESP32...');
   }
 }, 2500);
 
+updateBodyScrollLock();
 initBiometricUI();
+startCloudEngine();
 </script>
 </body>
 </html>
