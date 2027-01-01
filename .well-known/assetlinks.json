@@ -1,1 +1,8 @@
-
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.ribinbalu.twa",
+        "sha256_cert_fingerprints": ["E3:B6:6D:C7:AF:C1:C9:2D:3E:AD:61:04:5B:19:8F:05:C3:B1:3E:78:B0:04:CB:28:4B:2C:51:94:E9:74:97:AB"]
+      }
+    }]
