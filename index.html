@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <!-- ==========================================================================
-     SMART PUMP INDUSTRIAL SCADA - GITHUB PAGES CLOUD DASHBOARD (v34.4).
-     PART 1 OF 4: HEAD, MQTT LIBRARY & STYLES
-    Ribinbalu@gmail.com-9497240542========================================================================== -->
+     SMART PUMP INDUSTRIAL SCADA - GITHUB PAGES CLOUD DASHBOARD (v34.5)
+     PART 1 OF 4: HEAD, MQTT LIBRARY & STYLES (SLEEP MODE + BIOMETRIC READY)
+     ========================================================================== -->
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1.0">
-  <title>Ribin's Home Automation // Industrial SCADA (v34.4 Cloud)</title>
+  <title>Ribin's Home Automation // Industrial SCADA (v34.5 Cloud)</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/paho-mqtt/1.0.1/mqttws31.min.js"></script>
   <style>
     *{box-sizing:border-box}
     html,body{margin:0;padding:0;background:#000;color:#f1f5f9;font-family:'Segoe UI',system-ui,sans-serif;min-height:100vh}
     body{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 10px}
-    @media(min-width:820px){html,body{height:100vh;overflow:hidden}}
+    @media(min-width:820px) and (min-height:740px){html,body{height:100vh;overflow:hidden}}
 
     .hdr{display:flex;flex-direction:column;align-items:center;margin-bottom:6px;width:100%;max-width:920px}
     h1{font-size:1.3rem;letter-spacing:2.5px;color:#00f3ff;text-shadow:0 0 12px rgba(0,243,255,0.45);margin:0;text-align:center}
@@ -24,7 +24,7 @@
     .scada-grid{display:grid;grid-template-columns:1.32fr 1fr;gap:12px;width:100%;max-width:920px}
     @media(max-width:819px){.scada-grid{grid-template-columns:1fr}}
 
-    .card{background:linear-gradient(160deg,#0c1322 0%,#050811 100%);border:1px solid #1e293b;border-radius:14px;padding:12px 15px;box-shadow:0 8px 25px rgba(0,0,0,0.8);display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+    .card{background:linear-gradient(160deg,#0c1322 0%,#050811 100%);border:1px solid #1e293b;border-radius:14px;padding:11px 14px;box-shadow:0 8px 25px rgba(0,0,0,0.8);display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
     .card::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:linear-gradient(to bottom,#00f3ff,#00ff88)}
     .card-hdr{display:flex;justify-content:space-between;align-items:center;width:100%;margin-bottom:4px;flex-wrap:wrap;gap:4px}
     .label{font-size:0.68rem;text-transform:uppercase;letter-spacing:1.3px;color:#94a3b8;font-weight:600}
@@ -55,6 +55,7 @@
     .b-stdby{background:rgba(148,163,184,0.12);color:#94a3b8;border:1px solid #475569}
     .b-wait{background:rgba(245,158,11,0.2);color:#ffb800;border:1px solid #ffb800;animation:bDot 1s infinite}
     .b-flt{background:rgba(255,42,95,0.25);color:#ff2a5f;border:1px solid #ff2a5f;animation:bDot 0.7s infinite}
+    .b-sleep{background:rgba(168,85,247,0.22);color:#c084fc;border:1px solid #a855f7}
 
     .btn-row{display:flex;gap:8px;width:100%}
     button{flex:1;padding:9px;border:none;border-radius:8px;font-weight:bold;font-size:0.75rem;cursor:pointer;letter-spacing:0.6px;transition:transform 0.12s}
@@ -63,7 +64,9 @@
     .btn-stop{background:#1e293b;color:#f1f5f9;border:1px solid #334155}
     .btn-rst{background:linear-gradient(90deg,#ff2a5f,#d91b4b);color:#fff;margin-top:6px;padding:8px;font-size:0.72rem}
     .btn-rbt{background:linear-gradient(90deg,#f59e0b,#ea580c);color:#000;margin-top:6px;padding:8px;font-size:0.72rem}
-    .btn-win{background:#0b1326;color:#00f3ff;border:1px solid #00f3ff;padding:9px 6px;font-size:0.69rem;margin-top:6px;width:100%;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 10px rgba(0,243,255,0.15)}
+    .btn-sleep{background:linear-gradient(90deg,#6d28d9,#9333ea);color:#fff;margin-top:6px;padding:8px;font-size:0.72rem;border:1px solid #c084fc}
+    .btn-wake{background:linear-gradient(90deg,#00ff88,#00f3ff);color:#000;margin-top:6px;padding:8px;font-size:0.72rem;border:1px solid #00ff88}
+    .btn-win{background:#0b1326;color:#00f3ff;border:1px solid #00f3ff;padding:8px 6px;font-size:0.69rem;margin-top:6px;width:100%;display:flex;align-items:center;justify-content:center;gap:5px;box-shadow:0 0 10px rgba(0,243,255,0.15)}
     .btn-win:hover{background:#00f3ff;color:#000}
 
     .ctrl-box{width:100%;background:#000;padding:7px 10px;border-radius:8px;border:1px solid #1e293b;margin-top:6px}
@@ -76,6 +79,18 @@
     .btn-cls{flex:0 0 auto;background:#ff2a5f;color:#fff;padding:6px 11px;border-radius:6px;font-size:0.7rem}
     .btn-act{flex:0 0 auto;background:linear-gradient(90deg,#00ff88,#00f3ff);color:#000;padding:6px 10px;border-radius:6px;font-size:0.7rem;font-weight:bold}
     .win-body{padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:10px}
+
+    /* BIOMETRIC LOGIN GATE & FINGERPRINT CONTROLS (GITHUB PAGES HTTPS ONLY) */
+    .login-gate{position:fixed;inset:0;background:radial-gradient(circle at top,#0c1930 0%,#000 72%);display:flex;align-items:center;justify-content:center;z-index:2000;padding:14px;backdrop-filter:blur(8px)}
+    .login-box{background:linear-gradient(160deg,#0c1322,#050811);border:2px solid #00f3ff;border-radius:16px;width:100%;max-width:370px;padding:22px 20px;text-align:center;box-shadow:0 0 45px rgba(0,243,255,0.28)}
+    .login-badge{display:inline-block;padding:4px 10px;border-radius:20px;font-size:0.66rem;font-weight:bold;letter-spacing:1px;color:#00ff88;border:1px solid #00ff88;background:rgba(0,255,136,0.1);margin-bottom:10px}
+    .bio-btn{width:100%;padding:12px 10px;border-radius:10px;border:1px solid #00ff88;background:linear-gradient(90deg,#00ff88,#00f3ff);color:#000;font-weight:bold;font-size:0.82rem;letter-spacing:0.8px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 0 16px rgba(0,255,136,0.22)}
+    .bio-btn-outline{width:100%;padding:10px;border-radius:9px;border:1px solid #00ff88;background:#07131a;color:#00ff88;font-weight:bold;font-size:0.75rem;letter-spacing:0.7px;cursor:pointer;margin-top:8px}
+    .bio-btn-outline:hover{background:#00ff88;color:#000}
+    .bio-div{display:flex;align-items:center;gap:8px;margin:12px 0;color:#64748b;font-size:0.68rem;letter-spacing:1px}
+    .bio-div::before,.bio-div::after{content:'';flex:1;height:1px;background:#1e293b}
+    .pass-inp{width:100%;padding:10px;background:#000;border:1px solid #00f3ff;border-radius:8px;color:#fff;text-align:center;font-size:1rem;letter-spacing:3px;outline:none}
+    .bio-note{font-size:0.7rem;color:#94a3b8;margin-top:8px;line-height:1.4}
 
     .sch-slot{background:#000;border:1px solid #1e293b;border-radius:10px;padding:10px}
     .sch-top{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
@@ -106,19 +121,51 @@
     .cfg-item input{width:100%;padding:7px;background:#0b1120;border:1px solid #334155;border-radius:6px;color:#00f3ff;font-weight:bold;font-size:0.88rem}
     .cap-btn{margin-top:6px;padding:7px 8px;background:linear-gradient(90deg,#00ff88,#00f3ff);color:#000;border:none;border-radius:6px;font-size:0.7rem;font-weight:bold;width:100%;cursor:pointer}
 
-    .ftr{display:flex;gap:12px;margin-top:8px;justify-content:center;align-items:center;flex-wrap:wrap;width:100%;max-width:920px}
-    .cloud-pill{font-size:0.7rem;font-weight:bold;letter-spacing:0.6px;padding:4px 10px;border-radius:20px;border:1px solid #334155;background:#0b1120;color:#94a3b8}
+    .ftr{display:flex;gap:8px;margin-top:8px;justify-content:center;align-items:center;flex-wrap:wrap;width:100%;max-width:920px}
+    .cloud-pill{font-size:0.69rem;font-weight:bold;letter-spacing:0.6px;padding:4px 10px;border-radius:20px;border:1px solid #334155;background:#0b1120;color:#94a3b8}
     .c-ok{color:#00ff88;border-color:#00ff88;background:rgba(0,255,136,0.1)}
     .c-wait{color:#ffb800;border-color:#ffb800;background:rgba(245,158,11,0.12)}
     .c-err{color:#ff2a5f;border-color:#ff2a5f;background:rgba(255,42,95,0.15)}
     .btn-sync-sm{flex:0 0 auto;background:#0b1326;color:#00f3ff;border:1px solid #00f3ff;padding:4px 10px;border-radius:16px;font-size:0.68rem;font-weight:bold;cursor:pointer}
     .btn-sync-sm:hover{background:#00f3ff;color:#000}
+    .btn-bio-sm{flex:0 0 auto;background:#07131a;color:#00ff88;border:1px solid #00ff88;padding:4px 10px;border-radius:16px;font-size:0.68rem;font-weight:bold;cursor:pointer}
+    .btn-bio-sm:hover{background:#00ff88;color:#000}
+    .btn-lock-sm{flex:0 0 auto;background:#1a0912;color:#ff2a5f;border:1px solid #ff2a5f;padding:4px 10px;border-radius:16px;font-size:0.68rem;font-weight:bold;cursor:pointer}
+    .btn-lock-sm:hover{background:#ff2a5f;color:#fff}
   </style>
 </head>
-<body>
-     <!-- ==========================================================================
-     PART 2 OF 4: POPUP MODALS (AUTH, TIMERS, HISTORY, CALIBRATION & SAFETY)
+<body><!-- ==========================================================================
+     PART 2 OF 4: BIOMETRIC LOGIN GATE & POPUP MODALS (SLEEP, TIMERS, HISTORY, CALIB, SAFETY)
      ========================================================================== -->
+
+<div class="login-gate" id="loginGate">
+  <div class="login-box">
+    <div class="login-badge">&#9729; CLOUD SCADA v34.5</div>
+    <h2 style="color:#00f3ff;margin:0 0 6px 0;font-size:1.05rem;letter-spacing:1.4px">RIBIN'S HOME AUTOMATION</h2>
+    <p style="font-size:0.75rem;color:#94a3b8;margin:0 0 14px 0">
+      Authenticate to access Smart Pump Global Cloud Control
+    </p>
+
+    <div id="gateBioWrap" style="display:none">
+      <button class="bio-btn" onclick="loginWithBiometric()">
+        &#128070; LOGIN WITH FINGERPRINT / FACE ID
+      </button>
+      <div class="bio-div">OR USE PASSWORD</div>
+    </div>
+
+    <input type="password" id="gatePass" class="pass-inp" placeholder="Enter Password"
+           onkeydown="if(event.key==='Enter')loginWithGatePass()">
+    <div id="gateErr" style="color:#ff2a5f;font-size:0.74rem;margin-top:8px;display:none;font-weight:bold">
+      &#10006; Incorrect Password! Access Denied.
+    </div>
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn-start" style="padding:11px" onclick="loginWithGatePass()">&#128275; UNLOCK DASHBOARD</button>
+    </div>
+    <div id="gateBioMsg" class="bio-note">
+      First time? Unlock with password, then tap <b>Setup Fingerprint</b> below.
+    </div>
+  </div>
+</div>
 
 <div class="win-bg" id="tmrAlert">
   <div class="win-box" style="max-width:350px;border-color:#ff2a5f;text-align:center;padding:22px">
@@ -131,15 +178,32 @@
   </div>
 </div>
 
+<div class="win-bg" id="sleepAlert">
+  <div class="win-box" style="max-width:350px;border-color:#a855f7;text-align:center;padding:22px">
+    <h2 style="color:#c084fc;margin:0 0 10px 0">&#128164; SLEEP MODE ACTIVE!</h2>
+    <p style="font-size:0.84rem;color:#e2e8f0;line-height:1.45;margin:0 0 18px 0">
+      The Smart Pump Controller is currently in <b>Soft Shutdown (Sleep Mode)</b>.<br><br>
+      Wake up the system first to enable motor operation.
+    </p>
+    <div class="btn-row">
+      <button class="btn-stop" onclick="closeWin('sleepAlert')">CANCEL</button>
+      <button class="btn-start" onclick="closeWin('sleepAlert');setSleepMode(0)">WAKE UP NOW</button>
+    </div>
+  </div>
+</div>
+
 <div class="win-bg" id="winPass">
   <div class="win-box" style="max-width:360px;text-align:center;padding:20px">
     <h2 style="color:#00f3ff;margin:0 0 8px 0;font-size:1rem">&#128274; SECURITY AUTHENTICATION</h2>
     <p style="font-size:0.76rem;color:#94a3b8;margin:0 0 14px 0">
-      Enter password to unlock Calibration, Safety &amp; Backlight for <b>10 minutes</b>:
+      Authenticate to unlock Calibration, Safety &amp; Backlight for <b>10 minutes</b>:
     </p>
-    <input type="password" id="admPass" placeholder="Enter Password"
-           onkeydown="if(event.key==='Enter')verifyPass()"
-           style="width:100%;padding:10px;background:#000;border:1px solid #00f3ff;border-radius:8px;color:#fff;text-align:center;font-size:1rem;letter-spacing:3px;outline:none">
+    <div id="winPassBioWrap" style="display:none">
+      <button class="bio-btn" onclick="unlockWinWithBiometric()">&#128070; UNLOCK WITH FINGERPRINT</button>
+      <div class="bio-div">OR ENTER PASSWORD</div>
+    </div>
+    <input type="password" id="admPass" class="pass-inp" placeholder="Enter Password"
+           onkeydown="if(event.key==='Enter')verifyPass()">
     <div id="passErr" style="color:#ff2a5f;font-size:0.75rem;margin-top:8px;display:none;font-weight:bold">
       &#10006; Incorrect Password! Access Denied.
     </div>
@@ -324,9 +388,8 @@
       </div>
     </div>
   </div>
-</div>
-     <!-- ==========================================================================
-     PART 3 OF 4: MAIN SCADA MIMIC UI, TELEMETRY CARDS, CONTROLS & CLOUD FOOTER
+</div><!-- ==========================================================================
+     PART 3 OF 4: MAIN SCADA MIMIC UI, TELEMETRY, SLEEP CONTROL & BIOMETRIC FOOTER
      ========================================================================== -->
 
 <div class="hdr">
@@ -438,6 +501,9 @@
         <button class="btn-rst" onclick="resetSystem()">RESET FAULT</button>
         <button class="btn-rbt" onclick="rebootSystem()">RESTART SYSTEM</button>
       </div>
+      <div class="btn-row">
+        <button id="btnSleep" class="btn-sleep" onclick="toggleSleepMode()">&#128164; SLEEP MODE (SOFT OFF)</button>
+      </div>
     </div>
 
     <div class="ctrl-box">
@@ -466,9 +532,10 @@
   <span id="cloudPill" class="cloud-pill c-wait">&#9729; CLOUD MQTT: CONNECTING...</span>
   <span id="lastRxTxt" class="cloud-pill">LAST SYNC: --</span>
   <button class="btn-sync-sm" onclick="manualCloudSync()">&#8635; SYNC NOW</button>
-</div>
-     <!-- ==========================================================================
-     PART 4 OF 4: CLOUD MQTT ENGINE, AUTH, CALIBRATION & LIVE TELEMETRY SCRIPT
+  <button id="btnBioSetup" class="btn-bio-sm" onclick="toggleBiometricSetup()">&#128070; SETUP FINGERPRINT</button>
+  <button class="btn-lock-sm" onclick="lockDashboardNow()">&#128274; LOCK</button>
+</div><!-- ==========================================================================
+     PART 4 OF 4: CLOUD MQTT ENGINE, BIOMETRIC WEBAUTHN, SLEEP & LIVE SCRIPT
      ========================================================================== -->
 <script>
 const dNames = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
@@ -483,6 +550,7 @@ const fltNames = [
   'DRY-RUN / NO FLOW'
 ];
 const PASS_TIMEOUT_MS = 10 * 60 * 1000;
+const BIO_CRED_KEY = 'ribin_scada_bio_cred_v1';
 
 const TOPIC_TELEM = 'ribin/scada/hL7OLzsN/telem';
 const TOPIC_HIST  = 'ribin/scada/hL7OLzsN/hist';
@@ -491,7 +559,9 @@ const TOPIC_CMD   = 'ribin/scada/hL7OLzsN/cmd';
 
 let mqttClient = null;
 let mqttConnecting = false;
-let initSync = false, anyTmrOn = false, sonarCalibOpen = false;
+let dashboardUnlocked = false;
+let bioSupported = false;
+let initSync = false, anyTmrOn = false, sysSleep = false, sonarCalibOpen = false;
 let vMinCfg = 100, vMaxCfg = 270, liveDistVal = 0;
 let histCache = [], fltCache = [], histMode = 0, pendingWin = 0, lastCfgObj = null;
 let authUnlockUntil = 0, lastConfirmedBl = 64, lastRxMs = 0;
@@ -501,6 +571,215 @@ let tmrState = [
   {en:false, d:127, st:'18:00', et:'19:00'}
 ];
 
+// --- BIOMETRIC (WEBAUTHN FINGERPRINT / FACE ID) ENGINE FOR GITHUB PAGES HTTPS ---
+function bufToB64(buf) {
+  let bin = '', bytes = new Uint8Array(buf);
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function b64ToBuf(str) {
+  let bin = atob(str), bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
+function getSavedBioId() {
+  try { return localStorage.getItem(BIO_CRED_KEY) || ''; } catch (e) { return ''; }
+}
+
+async function initBiometricUI() {
+  bioSupported = false;
+  if (window.isSecureContext && window.PublicKeyCredential && navigator.credentials) {
+    try {
+      bioSupported = await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+    } catch (e) {
+      bioSupported = false;
+    }
+  }
+
+  let hasCred = !!getSavedBioId();
+  let gateWrap = document.getElementById('gateBioWrap');
+  let winWrap  = document.getElementById('winPassBioWrap');
+  let gateMsg  = document.getElementById('gateBioMsg');
+  let setupBtn = document.getElementById('btnBioSetup');
+
+  if (gateWrap) gateWrap.style.display = (bioSupported && hasCred) ? 'block' : 'none';
+  if (winWrap)  winWrap.style.display  = (bioSupported && hasCred) ? 'block' : 'none';
+
+  if (gateMsg) {
+    if (!window.isSecureContext) {
+      gateMsg.innerHTML = 'Biometric login requires HTTPS (GitHub Pages). Use password below.';
+    } else if (!bioSupported) {
+      gateMsg.innerHTML = 'Fingerprint/Face ID not detected on this device. Use password below.';
+    } else if (hasCred) {
+      gateMsg.innerHTML = 'Fingerprint is <b>ACTIVE</b> on this device. Tap above or use password.';
+    } else {
+      gateMsg.innerHTML = 'First time? Unlock with password, then tap <b>SETUP FINGERPRINT</b> below.';
+    }
+  }
+
+  if (setupBtn) {
+    if (!bioSupported) {
+      setupBtn.style.display = 'none';
+    } else {
+      setupBtn.style.display = 'inline-block';
+      setupBtn.innerHTML = hasCred ? '&#128070; FINGERPRINT: ON' : '&#128070; SETUP FINGERPRINT';
+    }
+  }
+}
+
+async function registerBiometric() {
+  if (!bioSupported) {
+    alert('Fingerprint / Face ID is not available on this browser or device.');
+    return;
+  }
+  try {
+    let challenge = new Uint8Array(32);
+    let userId = new Uint8Array(16);
+    crypto.getRandomValues(challenge);
+    crypto.getRandomValues(userId);
+
+    let rpObj = { name: "Ribin's Smart Pump SCADA" };
+    if (location.hostname) rpObj.id = location.hostname;
+
+    let cred = await navigator.credentials.create({
+      publicKey: {
+        challenge: challenge,
+        rp: rpObj,
+        user: {
+          id: userId,
+          name: 'ribin-scada-admin',
+          displayName: "Ribin's Smart Pump Admin"
+        },
+        pubKeyCredParams: [
+          { type: 'public-key', alg: -7 },
+          { type: 'public-key', alg: -257 }
+        ],
+        authenticatorSelection: {
+          authenticatorAttachment: 'platform',
+          userVerification: 'required'
+        },
+        timeout: 60000,
+        attestation: 'none'
+      }
+    });
+
+    if (cred && cred.rawId) {
+      localStorage.setItem(BIO_CRED_KEY, bufToB64(cred.rawId));
+      await initBiometricUI();
+      alert('Fingerprint / Face ID registered! Next time you can unlock with a single tap.');
+    }
+  } catch (e) {
+    if (e && e.name !== 'NotAllowedError') {
+      alert('Biometric setup failed: ' + e.message);
+    }
+  }
+}
+
+async function verifyBiometricAssertion() {
+  let saved = getSavedBioId();
+  if (!bioSupported || !saved) return false;
+  try {
+    let challenge = new Uint8Array(32);
+    crypto.getRandomValues(challenge);
+
+    let getOpts = {
+      challenge: challenge,
+      allowCredentials: [{
+        id: b64ToBuf(saved),
+        type: 'public-key'
+      }],
+      userVerification: 'required',
+      timeout: 60000
+    };
+    if (location.hostname) getOpts.rpId = location.hostname;
+
+    let assertion = await navigator.credentials.get({ publicKey: getOpts });
+    return !!assertion;
+  } catch (e) {
+    return false;
+  }
+}
+
+function unlockDashboard() {
+  dashboardUnlocked = true;
+  document.getElementById('loginGate').style.display = 'none';
+  document.getElementById('gatePass').value = '';
+  document.getElementById('gateErr').style.display = 'none';
+  initBiometricUI();
+  if (!mqttClient || !mqttClient.isConnected()) {
+    startCloudEngine();
+  } else {
+    sendApiCmd('/sync_all');
+  }
+}
+
+async function loginWithBiometric() {
+  let errEl = document.getElementById('gateErr');
+  errEl.style.display = 'none';
+  let ok = await verifyBiometricAssertion();
+  if (ok) {
+    unlockDashboard();
+  } else {
+    errEl.innerHTML = '&#10006; Biometric cancelled or failed. Try again or use password.';
+    errEl.style.display = 'block';
+  }
+}
+
+function loginWithGatePass() {
+  let pw = document.getElementById('gatePass').value;
+  let errEl = document.getElementById('gateErr');
+  if (pw === '12345678') {
+    unlockDashboard();
+  } else {
+    errEl.innerHTML = '&#10006; Incorrect Password! Access Denied.';
+    errEl.style.display = 'block';
+  }
+}
+
+async function unlockWinWithBiometric() {
+  let errEl = document.getElementById('passErr');
+  errEl.style.display = 'none';
+  let ok = await verifyBiometricAssertion();
+  if (ok) {
+    authUnlockUntil = Date.now() + PASS_TIMEOUT_MS;
+    updateBlLockUI();
+    closeWin('winPass');
+    launchProtectedWin(pendingWin);
+  } else {
+    errEl.innerHTML = '&#10006; Biometric cancelled or failed. Use password below.';
+    errEl.style.display = 'block';
+  }
+}
+
+function toggleBiometricSetup() {
+  if (getSavedBioId()) {
+    if (confirm('Fingerprint login is currently ON for this device. Disable and remove saved biometric key?')) {
+      localStorage.removeItem(BIO_CRED_KEY);
+      initBiometricUI();
+    }
+  } else {
+    registerBiometric();
+  }
+}
+
+function lockDashboardNow() {
+  if (sonarCalibOpen) {
+    sonarCalibOpen = false;
+    sendApiCmd('/calib_mode?en=0&pw=12345678');
+  }
+  ['tmrAlert','sleepAlert','winPass','winTimers','winHistory','winSonar','winSafety'].forEach(closeWin);
+  authUnlockUntil = 0;
+  dashboardUnlocked = false;
+  updateBlLockUI();
+  document.getElementById('gatePass').value = '';
+  document.getElementById('gateErr').style.display = 'none';
+  document.getElementById('loginGate').style.display = 'flex';
+  initBiometricUI();
+}
+
+// --- CLOUD MQTT ENGINE ---
 function setCloudStatus(state, text) {
   let pill = document.getElementById('cloudPill');
   if (!pill) return;
@@ -517,7 +796,7 @@ function sendApiCmd(urlPath) {
       return Promise.resolve('OK');
     } catch (e) {}
   }
-  startCloudEngine();
+  if (dashboardUnlocked) startCloudEngine();
   return Promise.resolve('OFFLINE');
 }
 
@@ -536,7 +815,9 @@ function startCloudEngine() {
   mqttClient.onConnectionLost = () => {
     mqttConnecting = false;
     setCloudStatus('err', 'RECONNECTING...');
-    setTimeout(() => { mqttClient = null; startCloudEngine(); }, 3000);
+    if (dashboardUnlocked) {
+      setTimeout(() => { mqttClient = null; startCloudEngine(); }, 3000);
+    }
   };
 
   mqttClient.onMessageArrived = (msg) => {
@@ -570,7 +851,9 @@ function startCloudEngine() {
     onFailure: () => {
       mqttConnecting = false;
       setCloudStatus('err', 'RETRYING...');
-      setTimeout(() => { mqttClient = null; startCloudEngine(); }, 3500);
+      if (dashboardUnlocked) {
+        setTimeout(() => { mqttClient = null; startCloudEngine(); }, 3500);
+      }
     }
   });
 }
@@ -585,9 +868,8 @@ function manualCloudSync() {
   }
 }
 
-// Auto-resume cloud MQTT immediately when mobile screen wakes or tab returns to foreground
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') {
+  if (document.visibilityState === 'visible' && dashboardUnlocked) {
     if (!mqttClient || !mqttClient.isConnected()) {
       mqttClient = null;
       mqttConnecting = false;
@@ -598,6 +880,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+// --- UI WINDOWS & SETTINGS AUTH ---
 function openWin(id) { document.getElementById(id).style.display = 'flex'; }
 function closeWin(id) { document.getElementById(id).style.display = 'none'; }
 
@@ -654,6 +937,7 @@ function reqProtectedWin(target) {
   if (document.getElementById('winPass').style.display === 'flex') return;
   document.getElementById('admPass').value = '';
   document.getElementById('passErr').style.display = 'none';
+  initBiometricUI();
   openWin('winPass');
   setTimeout(() => document.getElementById('admPass').focus(), 80);
 }
@@ -666,7 +950,9 @@ function verifyPass() {
     closeWin('winPass');
     launchProtectedWin(pendingWin);
   } else {
-    document.getElementById('passErr').style.display = 'block';
+    let errEl = document.getElementById('passErr');
+    errEl.innerHTML = '&#10006; Incorrect Password! Access Denied.';
+    errEl.style.display = 'block';
   }
 }
 
@@ -831,7 +1117,20 @@ function fmtMMSS(s) {
 
 function renderTelem(d) {
   liveDistVal = d.dist;
+  sysSleep = !!d.sleep;
   updateBlLockUI();
+
+  let sb = document.getElementById('btnSleep');
+  if (sb) {
+    if (sysSleep) {
+      sb.className = 'btn-wake';
+      sb.innerHTML = '&#9889; WAKE UP SYSTEM (TURN ON)';
+    } else {
+      sb.className = 'btn-sleep';
+      sb.innerHTML = '&#128164; SLEEP MODE (SOFT OFF)';
+    }
+  }
+
   let curL = d.cfg ? Math.round((d.p * d.cfg.lit) / 100) : 0;
   document.getElementById('lvl').innerText = d.p + '% (' + curL + 'L)';
   document.getElementById('svgPct').textContent = d.p + '% • ' + curL + 'L';
@@ -910,7 +1209,9 @@ function renderTelem(d) {
     pf.setAttribute('class', 'flow-off');
     is.setAttribute('class', 'stream-off');
   }
-  if (d.fault) {
+  if (d.sleep) {
+    st.className = 'badge b-sleep'; st.innerText = 'SLEEP MODE (SOFT OFF)'; vl.setAttribute('fill', '#a855f7');
+  } else if (d.fault) {
     st.className = 'badge b-flt'; st.innerText = d.faultMsg; vl.setAttribute('fill', '#ff2a5f');
   } else if (d.calLock) {
     st.className = 'badge b-wait'; st.innerText = 'CALIBRATION MODE (MOTOR OFF)'; vl.setAttribute('fill', '#ffb800');
@@ -989,8 +1290,23 @@ function renderFaults(arr) {
 }
 
 function setPump(s) {
+  if (s === 1 && sysSleep) { openWin('sleepAlert'); return; }
   if (s === 1 && anyTmrOn) { openWin('tmrAlert'); return; }
   sendApiCmd('/control?state=' + s);
+}
+
+function setSleepMode(en) {
+  sendApiCmd('/sleep?en=' + en);
+}
+
+function toggleSleepMode() {
+  if (sysSleep) {
+    setSleepMode(0);
+  } else {
+    if (confirm('Put Smart Pump Controller into SLEEP MODE (Soft Shutdown)? Motor and all automatic schedules will stay locked OFF until you wake it up.')) {
+      setSleepMode(1);
+    }
+  }
 }
 
 function resetSystem() { sendApiCmd('/reset'); }
@@ -1040,15 +1356,15 @@ function setBacklight(v) {
 // Keep calibration lock alive while Calibration/Safety window is open + update lock label
 setInterval(() => {
   updateBlLockUI();
-  if (sonarCalibOpen) {
+  if (dashboardUnlocked && sonarCalibOpen) {
     sendApiCmd('/calib_mode?en=1&pw=12345678');
   }
-  if (lastRxMs > 0 && (Date.now() - lastRxMs) > 15000 && mqttClient && mqttClient.isConnected()) {
+  if (dashboardUnlocked && lastRxMs > 0 && (Date.now() - lastRxMs) > 15000 && mqttClient && mqttClient.isConnected()) {
     setCloudStatus('wait', 'WAITING FOR ESP32...');
   }
 }, 2500);
 
-startCloudEngine();
+initBiometricUI();
 </script>
 </body>
 </html>
